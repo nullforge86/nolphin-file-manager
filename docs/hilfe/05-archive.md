@@ -2,7 +2,7 @@
 
 ## Archiv erstellen
 
-Markieren Sie Dateien oder Ordner und wählen Sie im Kontextmenü **Komprimieren …**. Das Panel fragt nach Name, Format und Zielort.
+Markier Dateien oder Ordner und wähl im Kontextmenü **Komprimieren …**. Das Panel fragt nach Name, Format und Zielort.
 
 ![Archiv-Panel mit Dateiname, Format und Zielort](bilder/panel-archiv.png)
 
@@ -13,15 +13,19 @@ Markieren Sie Dateien oder Ordner und wählen Sie im Kontextmenü **Komprimieren
 | Einzeldateien: XZ, ZST, LZ4 | ✓ | ✓ |
 | CAB, ARJ, LZH, ISO, CPIO, RPM, DEB | – | ✓ (über `7z`) |
 
-Unter **Erweiterte Optionen** stellen Sie ein **Passwort** und **Teilarchive** ein.
+Unter **Erweiterte Optionen** findest du **Passwort** und **Teilarchive**.
+
+Während Nolphin packt, siehst du den Fortschritt im Fenster für Dateivorgänge. Dort kannst du anhalten oder abbrechen. Brichst du ab, löscht Nolphin das halb fertige Archiv wieder.
 
 ## Archiv entpacken
 
-Im Kontextmenü eines Archivs:
+Im Kontextmenü eines Archivs stehen drei Einträge:
 
-- **Hier entpacken** – in einen neuen Ordner neben dem Archiv
-- **Entpacken nach …** – in einen frei gewählten Ordner
-- **Archiv prüfen** – testet, ob das Archiv unbeschädigt ist
+| Eintrag | Wirkung |
+| ------- | ------- |
+| **Hier entpacken** | in einen neuen Ordner neben dem Archiv |
+| **Entpacken nach …** | in einen Ordner deiner Wahl |
+| **Archiv prüfen** | testet, ob das Archiv in Ordnung ist |
 
 ![Kontextmenü einer ZIP-Datei mit den Archiv-Einträgen](bilder/kontextmenue-archiv.png)
 
@@ -39,10 +43,10 @@ Im Kontextmenü eines Archivs:
 | Ersetzen … | einen Eintrag durch eine andere Datei ersetzen |
 | Entfernen | markierte Einträge aus dem Archiv löschen |
 | Prüfen | Archiv auf Fehler testen |
-| Neu laden | Inhaltsliste aktualisieren |
+| Neu laden | Inhaltsliste auffrischen |
 
-> **Hinweis:** Bei Formaten wie TAR.GZ muss das Archiv zum Ändern neu gepackt werden; das geschieht automatisch. Bei großen Archiven kann es entsprechend dauern.
+> **Hinweis:** Formate wie TAR.GZ lassen sich nur ändern, indem das ganze Archiv neu gepackt wird. Das erledigt Nolphin von selbst, bei großen Archiven dauert es aber entsprechend.
 
 ## Wenn etwas fehlt
 
-Nolphin nutzt die installierten Programme (`zip`, `unzip`, `tar`, `7z`, `zstd`, `lz4`, `xz`). Ist eines nicht vorhanden, steht das im Panel; unter Hilfe ▸ Diagnose ▸ Systeminformationen sehen Sie die Liste aller gefundenen Werkzeuge. Argumente werden nie über eine Shell übergeben, auch Dateinamen mit Sonderzeichen sind sicher.
+Nolphin arbeitet mit den installierten Programmen `zip`, `unzip`, `tar`, `7z`, `zstd`, `lz4` und `xz`. Fehlt eines, steht das im Panel. Hilfe ▸ Diagnose ▸ Systeminformationen zeigt, welche Werkzeuge gefunden wurden. Nolphin übergibt Argumente nie über eine Shell, Dateinamen mit Sonderzeichen machen also keine Probleme.

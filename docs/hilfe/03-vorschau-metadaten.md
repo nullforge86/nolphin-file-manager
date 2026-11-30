@@ -1,6 +1,6 @@
 # Vorschau und Metadaten
 
-Wählen Sie eine Datei, zeigt der Arbeitsbereich ihre Vorschau und die wichtigsten Angaben. Welche Angaben erscheinen, hängt vom Dateityp ab.
+Sobald du eine Datei auswählst, zeigt der Arbeitsbereich ihre Vorschau und die wichtigsten Angaben dazu. Welche das sind, hängt vom Dateityp ab.
 
 ## PDF
 
@@ -8,7 +8,7 @@ Titel, Autor, Seitenzahl, Seitengröße und PDF-Version, dazu ein Bild der erste
 
 ![Vorschau einer PDF-Datei mit Titel, Autor, Seiten und Seitengröße](bilder/vorschau-pdf.png)
 
-> **Voraussetzung:** Das Paket **poppler-utils** (`pdfinfo`, `pdftocairo`). Fehlt es, steht im Panel ein Hinweis.
+> **Voraussetzung:** das Paket **poppler-utils** (`pdfinfo`, `pdftocairo`). Fehlt es, steht im Panel ein Hinweis.
 
 ## Video und Audio
 
@@ -16,45 +16,47 @@ Dauer, Container, Video- und Audiocodec, Auflösung, Bildrate, Kanäle und Abtas
 
 ![Vorschau eines Videos mit Dauer, Codec, Auflösung und Bildrate](bilder/vorschau-video.png)
 
-> **Voraussetzung:** Das Paket **gstreamer1.0-tools** (`gst-discoverer-1.0`).
+> **Voraussetzung:** das Paket **gstreamer1.0-tools** (`gst-discoverer-1.0`).
 
-## Weitere Typen
+## Weitere Dateitypen
 
 - **Bilder:** Vorschaubild
 - **Textdateien:** die ersten Zeilen
 - **Ordner:** Typ, Änderungsdatum, Rechte, Eigentümer, Ort
-- **CAD und 3D:** STL (ASCII/binär, Anzahl der Dreiecke), STEP/STP (Kopfdaten), FreeCAD-Dateien (Dokumentangaben und eingebettetes Vorschaubild); IGES, OBJ, 3MF, DXF und DWG werden erkannt – gibt es für ein Format noch keine Vorschau, steht das ausdrücklich da.
+- **CAD und 3D:** bei STL ASCII oder binär und die Zahl der Dreiecke, bei STEP/STP die Kopfdaten, bei FreeCAD-Dateien die Dokumentangaben und das eingebettete Vorschaubild. IGES, OBJ, 3MF, DXF und DWG erkennt Nolphin. Wo es für ein Format noch keine Vorschau gibt, steht das ausdrücklich da.
 
 ## Vorschau in der Dateiauswahl
 
-Auch in Nolphins eigenen Auswahldialogen (z. B. beim Hinzufügen von Dateien zu einem Archiv oder Paket, bei Vorlagen und beim Importieren von Einstellungen) erscheint **rechts eine Vorschau** der markierten Datei: bei Bildern und vorhandenen Vorschaubildern (PDF, Video …) das Bild, bei Textdateien die ersten Zeilen, sonst Symbol, Typ, Größe und Änderungsdatum.
+Auch Nolphins eigene Auswahldialoge zeigen **rechts eine Vorschau** der markierten Datei, zum Beispiel wenn du Dateien zu einem Archiv oder Paket hinzufügst, eine Vorlage wählst oder Einstellungen importierst. Bei Bildern und Dateien mit Vorschaubild (PDF, Video und so weiter) siehst du das Bild, bei Textdateien die ersten Zeilen, sonst Symbol, Typ, Größe und Änderungsdatum.
 
-### In anderen Programmen (zum Beispiel beim Hochladen)
+### In anderen Programmen
 
-Dieselbe Vorschau lässt sich auch den Auswahldialogen **anderer GTK-Programme** hinzufügen, etwa Chrome beim Hochladen. Dazu gehört das Zusatzmodul `nolphin-preview-module`, das mit dem Paket kommt. Es ist zunächst **aus**. Unter **Linux Mint** (und anderen Systemen mit X11-Sitzung) schalten Sie es für Ihren Benutzer ein, indem Sie die Umgebungsvariable `GTK3_MODULES` in der Datei `~/.xsessionrc` setzen. Das ist derselbe Mechanismus, über den Mint das xapp-Modul in alle GTK-Programme lädt:
+Dieselbe Vorschau kannst du auch in die Auswahldialoge **anderer GTK-Programme** holen, etwa in Chrome beim Hochladen. Dafür gibt es das Zusatzmodul `nolphin-preview-module`, das mit dem Paket kommt. Es ist zunächst **aus**.
+
+Unter **Linux Mint** und anderen Systemen mit X11-Sitzung schaltest du es für deinen Benutzer ein, indem du die Umgebungsvariable `GTK3_MODULES` in `~/.xsessionrc` setzt. Auf demselben Weg lädt Mint auch das XApp-Modul in alle GTK-Programme:
 
 ```
 echo 'export GTK3_MODULES="nolphin-preview-module${GTK3_MODULES:+:$GTK3_MODULES}"' >> ~/.xsessionrc
 ```
 
-Danach **einmal abmelden und wieder anmelden**. Erst dann starten alle Programme, auch der Dateiauswahl-Dienst des Systems, mit dem Modul. Hat die Datei schon eine Zeile mit `GTK3_MODULES`, ergänzen Sie `nolphin-preview-module` dort (Module werden mit Doppelpunkt getrennt), statt eine zweite anzuhängen.
+Danach **einmal ab- und wieder anmelden**. Erst dann starten alle Programme mit dem Modul, auch der Dateiauswahl-Dienst des Systems. Steht in der Datei schon eine Zeile mit `GTK3_MODULES`, ergänz `nolphin-preview-module` dort (mehrere Module trennt ein Doppelpunkt), statt eine zweite Zeile anzuhängen.
 
-Zum Ausschalten löschen Sie die Zeile aus `~/.xsessionrc` und melden sich neu an.
+Zum Ausschalten löschst du die Zeile wieder aus `~/.xsessionrc` und meldest dich neu an.
 
-> **Hinweis zu Cinnamon:** Die Einstellungen `gtk-modules` in `~/.config/gtk-3.0/settings.ini` und `enabled-gtk-modules` in den Cinnamon-Einstellungen wirken hier **nicht**; die Umgebungsvariable ist der Weg, der funktioniert.
+> **Hinweis zu Cinnamon:** `gtk-modules` in `~/.config/gtk-3.0/settings.ini` und `enabled-gtk-modules` in den Cinnamon-Einstellungen wirken hier **nicht**. Es geht nur über die Umgebungsvariable.
 
-> **Hinweis:** Nur Dialoge zum **Öffnen von Dateien** bekommen die Vorschau; Ordner- und Speichern-Dialoge bleiben unverändert, ebenso Dialoge, die schon eine eigene Vorschau haben. Programme, die nicht den GTK-3-Dialog nutzen (zum Beispiel solche mit eigener Oberfläche), sind nicht betroffen.
+> **Hinweis:** Die Vorschau bekommen nur Dialoge zum **Öffnen von Dateien**. Dialoge zum Wählen von Ordnern oder zum Speichern bleiben, wie sie sind, ebenso Dialoge mit eigener Vorschau. Programme, die nicht den GTK-3-Dialog benutzen, sind nicht betroffen.
 
-## Bewertung, Tags und Kommentar
+## Sterne, Tags und Kommentar
 
-Am Ende des Info-Panels können Sie jede Datei **bewerten** (ein bis fünf Sterne), mit **Tags** versehen und **kommentieren**.
+Unten im Info-Panel kannst du jede Datei mit ein bis fünf **Sternen** bewerten, mit **Tags** versehen und **kommentieren**.
 
 ![Info-Panel mit vier Sternen, Tags und Kommentar](bilder/info-bewertung.png)
 
-| Feld | Bedienung |
+| Feld | So geht's |
 | ---- | --------- |
-| Bewertung | auf einen Stern klicken; ein zweiter Klick auf denselben Stern entfernt die Bewertung |
-| Tags | mehrere Begriffe mit Komma trennen, z. B. `Urlaub, Wald, 2026` |
-| Kommentar | frei formulierter Text; gespeichert wird beim Verlassen des Feldes |
+| Sterne | auf einen Stern klicken. Ein zweiter Klick auf denselben Stern nimmt die Bewertung wieder weg. |
+| Tags | mehrere Begriffe mit Komma trennen, etwa `Urlaub, Wald, 2026` |
+| Kommentar | freier Text. Gespeichert wird, sobald du das Feld verlässt. |
 
-Die Angaben werden als Datei-Metadaten gespeichert (GVfs) und bleiben an der Datei, solange sie auf demselben Rechner liegt.
+Nolphin speichert die Angaben als Metadaten der Datei über GVfs. Sie bleiben an der Datei, solange sie auf demselben Rechner liegt.

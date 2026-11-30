@@ -2,15 +2,15 @@
 
 ## Prüfsummen
 
-Rechtsklick auf eine Datei ▸ **Prüfsumme berechnen …** öffnet einen kleinen Dialog mit der Prüfsumme. Unterstützt sind MD5, SHA-1, SHA-256, SHA-512 und BLAKE2. Damit prüfen Sie zum Beispiel, ob ein Download unverändert angekommen ist: Fügen Sie den Wert der Quelle ein, Nolphin zeigt, ob er übereinstimmt.
+Rechtsklick auf eine Datei ▸ **Prüfsumme berechnen …** öffnet einen kleinen Dialog mit der Prüfsumme. Zur Wahl stehen MD5, SHA-1, SHA-256, SHA-512 und BLAKE2. So prüfst du zum Beispiel, ob ein Download unverändert angekommen ist: Füg den Wert von der Webseite ein, und Nolphin zeigt, ob er passt.
 
 ## Verschlüsseln
 
-Rechtsklick ▸ **Verschlüsseln …** verschlüsselt eine Datei mit **GPG** und fragt die dafür nötigen Angaben ab. Dafür muss `gpg` installiert sein.
+Rechtsklick ▸ **Verschlüsseln …** verschlüsselt eine Datei mit **GPG** und fragt nach den nötigen Angaben. Dafür muss `gpg` installiert sein. **Entschlüsseln …** macht den Weg zurück.
 
 ## Eigenschaften und Zugriffsrechte
 
-**Alt+Eingabe** (oder Rechtsklick ▸ Eigenschaften) öffnet die Eigenschaften im Arbeitsbereich.
+**Alt+Eingabe** oder Rechtsklick ▸ Eigenschaften öffnet die Eigenschaften im Arbeitsbereich.
 
 ![Eigenschaften-Panel mit Zugriffsrechten und ACL-Bereich](bilder/panel-eigenschaften.png)
 
@@ -18,18 +18,18 @@ Rechtsklick ▸ **Verschlüsseln …** verschlüsselt eine Datei mit **GPG** und
 | ------- | ------ |
 | Allgemein | Typ, Ort, Änderungs- und Zugriffsdatum |
 | Zugriffsrechte | Lesen, Schreiben, Ausführen für Eigentümer, Gruppe und Andere |
-| Besitzer / Gruppe | wer die Datei besitzt |
-| Lesen/Schreiben auf Inhalt anwenden | überträgt die Rechte eines Ordners auf alles darin |
-| Weitere Benutzer und Gruppen | **ACL**: Rechte für einzelne Personen oder Gruppen darüber hinaus |
+| Besitzer / Gruppe | wem die Datei gehört |
+| Lesen/Schreiben auf Inhalt anwenden | überträgt die Rechte eines Ordners auf alles, was darin liegt |
+| Weitere Benutzer und Gruppen | **ACL**: zusätzliche Rechte für einzelne Personen oder Gruppen |
 
-> **Voraussetzung für ACL:** `getfacl` und `setfacl`. Mit dem Namensfeld und **Hinzufügen** erweitern Sie die Rechte um eine Person oder Gruppe.
+> **Voraussetzung für ACL:** `getfacl` und `setfacl`. Über das Namensfeld und **Hinzufügen** gibst du einer weiteren Person oder Gruppe Rechte.
 
 ## Symbol wählen
 
-Ein Klick auf das große Symbol im Eigenschaften-Panel öffnet eine Auswahl, in der Sie ein Symbol für Ordner oder Dateien aussuchen – durchsuchbar und nach Kategorien geordnet. Mit **Bild wählen …** nutzen Sie ein eigenes Bild.
+Ein Klick auf das große Symbol im Eigenschaften-Panel öffnet eine Auswahl, nach Kategorien geordnet und durchsuchbar. Dort suchst du ein neues Symbol für Ordner oder Dateien aus. Mit **Bild wählen …** nimmst du ein eigenes Bild.
 
 ![Die Symbolauswahl mit Kategorien und Suchfeld](bilder/panel-symbol-waehlen.png)
 
 ## Papierkorb
 
-Gelöschte Dateien liegen zunächst im Papierkorb. Wie lange sie dort bleiben und ab welcher Größe Nolphin warnt, stellen Sie in den Einstellungen ein.
+Gelöschte Dateien landen zuerst im Papierkorb. Wie lange sie dort bleiben und ab welcher Größe Nolphin warnt, stellst du in den Einstellungen ein.

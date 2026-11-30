@@ -2,7 +2,7 @@
 
 # Handy-Austausch: Analyse, Referenzprojekte und Architektur
 
-Stand: 11. Oktober 2026. Dieses Dokument beantwortet die Phasen 1 bis 4 des Entwicklungsplans „Nolphin + Android-App“. Was geprüft wurde und was nicht, steht jeweils dabei.
+Dieses Dokument beantwortet die Phasen 1 bis 4 des Entwicklungsplans „Nolphin + Android-App“. Entstanden ist es am 11. Oktober 2026, nachgezogen wurde es mit der Verschlüsselung (12. und 13. Oktober) und dem USB-Kabelnetz (14. Oktober). Was geprüft wurde und was nicht, steht jeweils dabei. Wo sich Analyse und Schnittstelle widersprechen, gilt die [Schnittstelle](handy-austausch-api.md).
 
 ## Phase 1: Ist-Zustand (aus dem Quellcode)
 
@@ -19,15 +19,15 @@ Stand: 11. Oktober 2026. Dieses Dokument beantwortet die Phasen 1 bis 4 des Entw
 | Schlüssel wechseln (Widerruf) | `src/nolphin-phone-server.c` | `nolphin_phone_server_rotate_token ()`; Knopf in `src/nolphin-phone.c` (`on_rotate_clicked ()`) |
 | HTTPS-Server starten und beenden | `src/nolphin-phone-server.c` | `nolphin_phone_server_start ()`, `nolphin_phone_server_stop ()` |
 | Anfragen verteilen | `src/nolphin-phone-server.c` | `on_run ()` (Arbeitsthreads über `GThreadedSocketService`; jede Verbindung wird mit `g_tls_server_connection_new ()` verschlüsselt) |
-| Port | `src/nolphin-phone-server.c` | vom System gewählt (`g_inet_socket_address_new (inet, 0)`), bei jedem Start anders; kein fester Port |
-| Netzwerkadresse wählen | `src/nolphin-phone.c` | `local_addresses ()` (private IPv4-Adressen aktiver, nicht virtueller Schnittstellen) |
+| Port | `src/nolphin-phone-server.c` | beim ersten Start vom System gewählt (`g_inet_socket_address_new (inet, 0)`), danach der gemerkte Port aus der Sitzung, solange er frei ist |
+| Netzwerkadresse wählen | `src/nolphin-phone.c` | `local_addresses ()`: private IPv4-Adressen aktiver, nicht virtueller Schnittstellen, ein USB-Kabelnetz (USB-Tethering) zuerst. Gehört wird auf allen Adressen (`listen_all`). |
 | Start, Ende, Selbstabschaltung | `src/nolphin-phone.c` | `phone_start ()`, `phone_stop ()`, `on_idle_check ()` (15 Minuten ohne Anfrage) |
-| Panel im Arbeitsbereich | `src/nolphin-phone.c` | `nolphin_phone_page_new ()`; Einstieg in `src/nolphin-places-sidebar.c` und `src/nolphin-window-menus.c` |
-| Android-App | `android/` | siehe unten |
+| Panel im Arbeitsbereich | `src/nolphin-phone.c` | `nolphin_phone_page_new ()`. Gestartet wird über das Menü (`src/nolphin-window-menus.c`), die Einträge „Handy“ und „Vom Handy“ samt grünem Punkt kommen aus `src/nolphin-places-sidebar.c`. |
+| Android-App | eigenes Projekt `nolphin-handy` (früher `android/` in diesem Projekt) | siehe unten |
 
 ### Zugriffsschutz und Grenzen im Server
 
-Alle Wege außer dem Verbindungsaufbau selbst brauchen den Schlüssel (`t`). Es werden nur Verbindungen aus Loopback-, privaten und Link-Local-Netzen angenommen (`peer_is_local ()`). Kopfzeilen höchstens 16 KiB, 30 s Zeitgrenze je Verbindung, höchstens 8 gleichzeitige Arbeitsthreads, Upload höchstens 2 GiB, Listen höchstens 500 Einträge, ein Schlüssel höchstens 12 Stunden.
+Alle Wege außer dem Verbindungsaufbau selbst brauchen den Schlüssel (`t`). Es werden nur Verbindungen aus Loopback-, privaten und Link-Local-Netzen angenommen (`peer_is_local ()`). Kopfzeilen höchstens 16 KiB, 30 s Zeitgrenze je Verbindung, höchstens 8 gleichzeitige Arbeitsthreads, Upload standardmäßig höchstens 2 GiB, Listen höchstens 500 Einträge, ein Schlüssel standardmäßig 12 Stunden. Upload-Grenze und Gültigkeit lassen sich in GSettings ändern.
 
 ### Was funktioniert und wie es geprüft wurde
 
@@ -35,10 +35,10 @@ Alle Wege außer dem Verbindungsaufbau selbst brauchen den Schlüssel (`t`). Es 
 | -------- | ----- | ------- |
 | Server mit Schlüssel, Upload, Download, Liste, Wartepunkt, App-Datei | arbeitet | Meson-Test `test-nolphin-phone-server` (Zugriffsschutz, Pfadtricks, Umlaute, 3 MiB, Abbruch, Ablauf, Widerruf, `/info`) |
 | QR-Code erzeugen | arbeitet | Abgleich mit der Python-Bibliothek `qrcode` für Version 1, 3, 4, 5, 6 und alle 8 Masken (Matrix identisch) |
-| QR-Code in der App lesen | arbeitet im Test | `android/test.sh`: 154 Prüfungen, darunter ein echtes dunkles, unscharfes Handyfoto des Codes. **Live-Kamera am echten Handy: vom Benutzer gemeldet „funktioniert nicht“, daraufhin wurde eine Diagnosezeile eingebaut; Ergebnis steht aus.** |
+| QR-Code in der App lesen | arbeitet, auch am echten Handy | `nolphin-handy/test.sh`: 181 Prüfungen. Am 11. Oktober meldete der Benutzer noch, dass die Live-Kamera nicht liest. Nach dem neuen QR-Leser verband sich die App am 13. Oktober am echten Handy über ihren Scanner (siehe „Tests“). |
 | Verbinden, Dateien in beide Richtungen, Sonderzeichen, 60 MB, Abbruch, Verbindungsverlust, Widerruf | arbeitet im Emulator | Android-Emulator (Android 14) gegen den echten Server, Protokoll in „Tests“ unten |
-| Linux → Android am echten Handy | **nicht geprüft** | Nur der Weg Handy → PC (Browser-Upload) wurde vom Benutzer am echten Handy bestätigt |
-| HTTPS | fehlt | siehe Sicherheit |
+| Linux → Android am echten Handy | arbeitet | am 13. Oktober am echten Handy (Android 14) bestätigt: Datei vom PC geladen |
+| HTTPS | arbeitet | TLS mit festem Zertifikat seit 12./13. Oktober, siehe Sicherheit |
 | Bestätigung durch den Empfänger | teilweise | am Handy abschaltbar („Vor dem Laden vom PC fragen“); am PC nur auf Sitzungsebene (Start und QR-Code) |
 | Übertragungsprüfsumme (sha256) | fehlt | |
 | Mehrere Geräte gleichzeitig | nicht vorgesehen | ein Schlüssel für die Sitzung, mehrere Handys könnten ihn verwenden |
@@ -65,7 +65,7 @@ Gelesen wurden die jeweiligen Projektseiten auf GitHub und, wo genannt, die Date
 - **LocalSend, Ablauf mit Bestätigung** (`prepare-upload`, danach `upload` je Datei, `cancel`): Als Vorbild für eine spätere Bestätigung am PC pro Übertragung. Noch nicht umgesetzt.
 - **LocalSend, Fehlercodes** (403 bei falschem Schlüssel, 422 bei falscher Prüfsumme): Die Idee, Schlüsselfehler und Fehler der Datei zu trennen, ist übernommen (403 mit Hinweis `expired`).
 - **LocalSend, Info-Weg** (`/info`): Vorbild für `GET /info` in unserer Schnittstelle (zur Prüfung, dass wirklich Nolphin antwortet).
-- **LocalSend, Protokoll als Ganzes:** nicht übernommen. Es verlangt HTTPS mit Zertifikat, Gerätesuche per Multicast und Flutter-Datenmodelle. Unsere App ist ohne Bibliotheken gebaut; das Protokoll würde viel Code ohne Mehrwert für „Handy ↔ eigener Rechner“ bringen. Außerdem sollen Nolphin und die App keine Fremdabhängigkeit haben.
+- **LocalSend, Protokoll als Ganzes:** nicht übernommen. Es verlangt HTTPS mit Zertifikat, Gerätesuche per Multicast und Flutter-Datenmodelle. Unsere App kommt ohne Bibliotheken aus, und das Protokoll hätte viel Code gebracht, der für „Handy ↔ eigener Rechner“ nichts nützt. Außerdem sollen Nolphin und die App keine Fremdabhängigkeit haben.
 - **Warpinator:** gRPC, Protobuf und Zeroconf sind Bibliotheken, die hier nicht verwendet werden sollen. Als Vorbild bleibt der Aufbau der Android-App (Vordergrunddienst, Teilen-Eintrag `ShareActivity`) und die Idee einer Gruppenkennung.
 - **PairDrop:** Der QR-Code als Paarungsweg bestätigt unseren Ablauf. WebRTC und TURN sind für das lokale Netz unnötig.
 
@@ -93,15 +93,15 @@ Der Plan nennt als Beispiel ein JSON-Objekt. Der QR-Code enthält stattdessen ei
 nolphin://192.168.1.10:40000/?t=0123456789abcdef0123456789abcdef&v=2&f=QULDtffIw8Ed6DmETVJ7zA
 ```
 
-(Alle Werte sind erfunden. Der erste Entwurf nutzte `http://` und eine Seite im Browser des Handys; die ist mit der Verschlüsselung entfallen.)
+(Alle Werte sind erfunden. Der erste Entwurf nutzte `http://` und eine Seite im Browser des Handys. Beides ist mit der Verschlüsselung weggefallen.)
 
 ## Verbindungsablauf
 
 1. Die App muss auf dem Handy installiert sein. Die **Erstinstallation** geht nicht mehr über den Browser des Handys, sondern von Hand (zum Beispiel per USB oder über eine übertragene Datei). Android erlaubt keine stille Installation und warnt, weil die App nicht aus einem Store kommt. Spätere Aktualisierungen holt die App selbst über die verschlüsselte Verbindung (`GET /apk`).
-2. In Nolphin auf **Handy** klicken: Der Austausch startet (Zertifikat und Schlüssel entstehen), der QR-Code erscheint.
+2. In Nolphin **Datei ▸ Handy ▸ Austausch öffnen …** wählen. Der Austausch startet, Zertifikat und Schlüssel entstehen, und der QR-Code erscheint.
 3. In der App **„QR-Code scannen und verbinden“** tippen und den Code mit der Kamera der App scannen. Der eigene QR-Leser verbindet sofort. Alternativ den Link aus der Zwischenablage einfügen (die App bietet einen frisch kopierten Link von selbst an). Scanner-Apps anderer Hersteller geben das Ergebnis nicht an die App zurück (am Xiaomi-Scanner geprüft).
 4. Die App prüft den Link (nur private IPv4-Adressen, Port, Schlüsselform, Version 2, Fingerabdruck) und fragt `GET /info` über TLS ab, **nur mit dem Zertifikat dieses Fingerabdrucks**. **Erst wenn das gelingt, wird die Verbindung gespeichert.** Jeder Fehler hat eine eigene Meldung.
-5. Der Hintergrunddienst hält die Verbindung (`GET /wait`) und lädt neue Dateien aus dem Ordner „Handy“. Dateien vom Handy gehen über das Teilen-Menü oder die Dateiauswahl.
+5. Der Hintergrunddienst hält die Verbindung (`GET /wait`) und lädt neue Dateien aus dem Ordner `~/Handy`. Dateien vom Handy gehen über das Teilen-Menü oder die Dateiauswahl.
 
 **Android App Links** (`https://…` öffnet die App ohne Rückfrage) würden eine **öffentlich erreichbare HTTPS-Domain** mit einer Datei `/.well-known/assetlinks.json` voraussetzen. Das gibt es hier nicht, und es wird keine erfundene Domain verwendet.
 
@@ -166,6 +166,6 @@ nolphin://192.168.1.10:40000/?t=0123456789abcdef0123456789abcdef&v=2&f=QULDtffIw
 
 ## Offene Entscheidungen
 
-1. ~~HTTPS mit angeheftetem Zertifikat~~ — **umgesetzt**, siehe oben.
+1. HTTPS mit angeheftetem Zertifikat: **umgesetzt**, siehe oben.
 2. **Bestätigung pro Übertragung am PC** (nach dem Vorbild von LocalSends `prepare-upload`) einbauen? Heute genügt der Start des Austauschs.
 3. **Prüfsumme** (sha256) für Übertragungen einbauen?

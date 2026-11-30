@@ -1,26 +1,28 @@
 # Einstellungen
 
-**Bearbeiten ▸ Einstellungen** öffnet die Einstellungen im Hauptbereich, wie diese Hilfe. **Esc** oder „Schließen“ führt zurück.
+**Bearbeiten ▸ Einstellungen** öffnet die Einstellungen im Hauptbereich, genau wie diese Hilfe. **Esc** oder „Schließen“ bringt dich zurück.
 
 ![Einstellungen: Seite „Verhalten“](bilder/einstellungen-verhalten.png)
 
 ## Die Seiten
 
-| Seite | Was Sie dort einstellen |
-| ----- | ----------------------- |
+| Seite | Was du dort einstellst |
+| ----- | ---------------------- |
 | Ansichten | Standardansicht, Sortierung, Zoomstufen für Symbol-, Kompakt- und Listenansicht |
-| Verhalten | Klickverhalten, Papierkorb, Datenträger, Umbenennen mehrerer Elemente, Sitzung wiederherstellen |
-| Anzeige | welche Angaben unter den Symbolen und in der Statusleiste erscheinen |
+| Verhalten | Klickverhalten, Papierkorb, Datenträger, Umbenennen mehrerer Elemente, Wiederherstellen der Sitzung |
+| Anzeige | welche Angaben unter den Symbolen und in der Statusleiste stehen |
 | Listenspalten | welche Spalten die Listenansicht zeigt und in welcher Reihenfolge |
 | Vorschau | wann Vorschaubilder und Vorschauen erzeugt werden |
-| Werkzeugleiste | welche Knöpfe die Werkzeugleiste zeigt |
+| Werkzeugleiste | welche Knöpfe in der Werkzeugleiste sind |
 | Kontextmenü | welche Einträge im Kontextmenü stehen |
 | Dokumentvorlagen | Vorlagen für „Neues Dokument anlegen“ |
 | Module | Aktionen und Erweiterungen ein- und ausschalten |
 
+![Einstellungen: Seite „Kontextmenü“](bilder/einstellungen-kontextmenues.png)
+
 ## Exportieren, Importieren, Zurücksetzen
 
-Am unteren Rand jeder Seite:
+Diese drei Knöpfe stehen unten auf jeder Seite:
 
 | Knopf | Wirkung |
 | ----- | ------- |
@@ -28,18 +30,14 @@ Am unteren Rand jeder Seite:
 | Importieren … | liest eine solche Datei wieder ein |
 | Zurücksetzen … | stellt die Standardwerte wieder her |
 
-> **Tipp:** Exportieren Sie Ihre Einstellungen vor größeren Änderungen. So können Sie sie auf einen anderen Rechner übertragen oder zurückholen.
+> **Tipp:** Exportier deine Einstellungen, bevor du viel umstellst. Dann kannst du sie zurückholen oder auf einen anderen Rechner mitnehmen.
 
 ## Module und der Layout-Editor
 
-Die Seite **Module** listet **Aktionen** und **Erweiterungen**. Mit den Häkchen schalten Sie einzelne Einträge ein oder aus, **Alle aktivieren / Alle deaktivieren** wirken auf die ganze Liste.
+Die Seite **Module** listet **Aktionen** und **Erweiterungen**. Mit den Häkchen schaltest du einzelne Einträge ein oder aus, **Alle aktivieren** und **Alle deaktivieren** gelten für die ganze Liste.
 
 ![Einstellungen: Seite „Module“](bilder/einstellungen-aktionen.png)
 
-**Anordnung bearbeiten** öffnet den **Layout-Editor**. Dort bestimmen Sie Reihenfolge, Untermenüs, Trennlinien und Tastenkürzel der Aktionen in den Menüs.
+**Anordnung bearbeiten** öffnet den **Layout-Editor**. Dort legst du Reihenfolge, Untermenüs, Trennlinien und Tastenkürzel der Aktionen in den Menüs fest.
 
 ![Der Layout-Editor für Aktionen](bilder/aktionen-layout-editor.png)
-
-## Weitere Seiten
-
-![Einstellungen: Seite „Kontextmenü“](bilder/einstellungen-kontextmenues.png)

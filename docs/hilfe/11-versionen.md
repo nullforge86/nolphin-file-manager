@@ -1,13 +1,13 @@
 # Versionen einer Datei
 
-Mit der Versionsverwaltung sichern Sie den Stand einer einzelnen Datei und holen ihn später zurück – ohne ein Git-Repository.
+Mit den Versionen sicherst du den Stand einer einzelnen Datei und holst ihn später zurück. Ein Git-Repository brauchst du dafür nicht.
 
 ## Version speichern
 
 1. Datei markieren.
 2. **Bearbeiten ▸ Werkzeuge ▸ Versionen ▸ Version speichern**.
 
-Eine kurze Meldung bestätigt das Speichern. Die Sicherung liegt unter `~/.local/share/nolphin/versions`. Ordner und entfernte Dateien lassen sich nicht sichern – das meldet Nolphin.
+Eine kurze Meldung bestätigt das. Die Sicherung liegt unter `~/.local/share/nolphin/versions`. Ordner und Dateien auf entfernten Orten lassen sich nicht sichern, das meldet Nolphin dann.
 
 ## Versionen anzeigen
 
@@ -17,11 +17,11 @@ Eine kurze Meldung bestätigt das Speichern. Die Sicherung liegt unter `~/.local
 
 | Schaltfläche | Wirkung |
 | ------------ | ------- |
-| Version speichern | legt einen neuen Stand an; im Feld darüber lässt sich ein **Kommentar** eintragen |
+| Version speichern | legt einen neuen Stand an. Im Feld darüber kannst du einen **Kommentar** dazuschreiben. |
 | Wiederherstellen | ersetzt die aktuelle Datei durch die gewählte Version |
 | Unterschiede | zeigt bei Textdateien, was sich gegenüber dem aktuellen Stand geändert hat |
 | Löschen | entfernt die gewählte Version |
 
-In der **Unterschiede**-Ansicht stehen entfernte Zeilen mit `-`, hinzugekommene mit `+`.
+In der Ansicht **Unterschiede** stehen entfernte Zeilen mit `-` und hinzugekommene mit `+`.
 
-> **Tipp:** Speichern Sie eine Version, bevor Sie eine Datei umfangreich ändern. Soll der Verlauf ganzer Ordner nachvollziehbar sein, nutzen Sie stattdessen Git.
+> **Tipp:** Speicher eine Version, bevor du eine Datei stark umbaust. Willst du den Verlauf ganzer Ordner festhalten, ist Git das bessere Werkzeug.

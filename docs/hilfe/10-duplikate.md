@@ -1,26 +1,26 @@
 # Duplikate finden
 
-**Bearbeiten ▸ Werkzeuge ▸ Duplikate finden …** sucht in einem Ordner samt Unterordnern nach Dateien, die doppelt vorliegen.
+**Bearbeiten ▸ Werkzeuge ▸ Duplikate finden …** sucht in einem Ordner samt Unterordnern nach Dateien, die mehrfach vorhanden sind.
 
 ![Duplikate-Panel mit einer Gruppe gleicher Dateien](bilder/panel-duplikate.png)
 
-## Vergleichsart
+## Wie verglichen wird
 
 | Art | Wann sinnvoll |
 | --- | ------------- |
-| Gleicher Inhalt (Prüfsumme) | zuverlässig; verglichen wird die SHA-256-Prüfsumme (Standard) |
+| Gleicher Inhalt (Prüfsumme) | die zuverlässige Wahl und der Standard. Verglichen wird die SHA-256-Prüfsumme. |
 | Gleicher Name | schnell, aber ungenau |
-| Gleiche Größe | als Vorfilter bei großen Beständen |
+| Gleiche Größe | als grober Vorfilter bei sehr vielen Dateien |
 
-„Versteckte Dateien“ schaltet die Suche in verborgenen Dateien ein. Mit **Abbrechen** stoppen Sie eine laufende Suche.
+„Versteckte Dateien“ bezieht verborgene Dateien mit ein. **Abbrechen** stoppt eine laufende Suche.
 
 ## Aufräumen
 
-1. **Suchen.** Gefundene Dateien erscheinen **in Gruppen** („2 Dateien – je 100 Bytes“).
-2. **Alle außer der ersten markieren** hakt in jeder Gruppe alle bis auf eine Datei an – so bleibt in jeder Gruppe ein Original.
-3. Prüfen Sie die Haken von Hand und ändern Sie sie bei Bedarf.
+1. **Suchen.** Die Treffer erscheinen **in Gruppen**, etwa „2 Dateien, je 100 Bytes“.
+2. **Alle außer der ersten markieren** setzt in jeder Gruppe bei allen Dateien bis auf eine einen Haken. So bleibt von jeder Gruppe ein Original übrig.
+3. Schau die Haken durch und änder sie, wo nötig.
 4. **Markierte in den Papierkorb**.
 
-Unter der Liste steht, wie viele Gruppen es gibt und wie viel Platz sich gewinnen lässt.
+Unter der Liste steht, wie viele Gruppen es gibt und wie viel Platz du gewinnen kannst.
 
-> **Sicherheit:** Gelöscht wird **nur in den Papierkorb** und erst nach Ihrer Bestätigung. Nolphin entscheidet nie selbst, welche Kopie die „richtige“ ist.
+> **Sicherheit:** Gelöscht wird **nur in den Papierkorb** und erst, wenn du bestätigst. Welche Kopie die richtige ist, entscheidet Nolphin nie selbst.

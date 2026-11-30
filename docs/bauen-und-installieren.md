@@ -4,12 +4,14 @@
 
 ## Voraussetzungen
 
-Nolphin läuft ausschließlich unter Linux und ist für Linux Mint mit Cinnamon optimiert.
+Nolphin läuft nur unter Linux und ist auf Linux Mint mit Cinnamon zugeschnitten.
 
-* Meson (≥ 0.64), Ninja, C-Compiler (C11)
+* Meson (ab 0.64), Ninja und ein C-Compiler mit C11
 * GTK3, GLib, GIO, GVfs, VTE 2.91
-* optional: XApp (`-Dxapp=disabled`), cinnamon-desktop (`-Dcinnamon_desktop=disabled`), libexif, exempi
-* Laufzeitwerkzeuge, je nach Funktion: `zip`/`unzip`, `tar`, `7z`, `zstd`, `lz4`, `xz`, `git`, `gpg`, `getfacl`/`setfacl`, `rsync`, `pdfinfo`/`pdftocairo` (poppler-utils), `gst-discoverer-1.0` (gstreamer1.0-tools)
+* optional: XApp (abschaltbar mit `-Dxapp=disabled`), cinnamon-desktop (`-Dcinnamon_desktop=disabled`), libexif, exempi
+* zur Laufzeit, je nach Funktion: `zip`/`unzip`, `tar`, `7z`, `zstd`, `lz4`, `xz`, `git`, `gh` (nur für den GitHub-Reiter), `gpg`, `getfacl`/`setfacl`, `rsync`, `pdfinfo`/`pdftocairo` aus `poppler-utils`, `gst-discoverer-1.0` aus `gstreamer1.0-tools`, für den Handy-Austausch `openssl` und `glib-networking`
+
+Welche Pakete das unter Mint genau sind, steht in [Abhängigkeiten](DEPENDENCIES.md).
 
 ## Bauen und testen
 
@@ -21,13 +23,13 @@ meson test -C build
 
 ## Handy-App bauen (optional)
 
-Für den Handy-Austausch gibt es eine kleine Android-App. Sie wird **vor** dem Installieren gebaut und dann mitinstalliert:
+Für den Handy-Austausch gibt es eine kleine Android-App. Wenn sie mitinstalliert werden soll, baust du sie **vor** dem Installieren:
 
 ```bash
 ../nolphin-handy/build.sh
 ```
 
-Voraussetzungen: JDK und das Android-SDK (`ANDROID_HOME`, standardmäßig `~/Android/Sdk`). Ohne die App gibt es **keinen Handy-Austausch** (der Weg über den Browser des Handys ist entfallen); alles andere in Nolphin läuft unverändert. Die App liegt in einem eigenen Projekt (`../nolphin-handy`, GitHub: kaysiebke-cell/nolphin-handy); mehr in dessen README.
+Dafür brauchst du ein JDK und das Android-SDK (`ANDROID_HOME`, sonst `~/Android/Sdk`). Ohne App gibt es keinen Handy-Austausch, den früheren Weg über den Browser des Handys gibt es nicht mehr. Alles andere in Nolphin funktioniert ohne sie. Die App ist ein eigenes Projekt (`../nolphin-handy`, auf GitHub kaysiebke-cell/nolphin-handy), mehr dazu in dessen README.
 
 ## Installieren
 
@@ -37,23 +39,23 @@ sudo ninja -C build install
 
 ## Debian-Paket bauen (Linux Mint 22.3 / Ubuntu 24.04)
 
-Nolphin wird als **genau ein Paket `nolphin`** gebaut. Es enthält Programm, Daten, Übersetzungen, die Bibliothek `libnolphin-extension` und ihre Typelib. Entwicklerdateien (Header, `.pc`, `.gir`) sind nicht enthalten, damit das Paket keine `-dev`-Pakete auf das System zieht.
+Gebaut wird **ein einziges Paket `nolphin`**. Darin stecken Programm, Daten, Übersetzungen, die Bibliothek `libnolphin-extension` und ihre Typelib. Entwicklerdateien (Header, `.pc`, `.gir`) fehlen absichtlich, damit das Paket keine `-dev`-Pakete auf das System zieht.
 
-**Nur auf Linux Mint bauen.** Die Cinnamon-Bibliothek heißt bei Mint `libcinnamon-desktop4` (6.6), bei Ubuntu `libcinnamon-desktop4t64` (6.0). Ein auf Ubuntu gebautes Paket zieht auf Mint die ältere Ubuntu-Bibliothek nach, ersetzt damit die Cinnamon-Bibliothek, und der Desktop startet nicht mehr. Deshalb bricht `debian/rules` ab, wenn `libcinnamon-desktop4t64` installiert ist, und `debian/check-depends` verweigert jedes Paket, das `-dev`- oder Ubuntu-Cinnamon-Pakete voraussetzt.
+**Bau das Paket nur auf Linux Mint.** Die Cinnamon-Bibliothek heißt bei Mint `libcinnamon-desktop4` (Version 6.6), bei Ubuntu `libcinnamon-desktop4t64` (6.0). Ein unter Ubuntu gebautes Paket verlangt auf Mint die ältere Ubuntu-Bibliothek. apt ersetzt dann die Cinnamon-Bibliothek, und der Desktop startet nicht mehr. Deshalb bricht `debian/rules` ab, sobald `libcinnamon-desktop4t64` installiert ist, und `debian/check-depends` lehnt jedes Paket ab, das `-dev`-Pakete oder die Ubuntu-Variante von Cinnamon voraussetzt.
 
 ```bash
 sudo apt install devscripts equivs
 sudo mk-build-deps -i -r debian/control     # Build-Abhängigkeiten aus debian/control
-dpkg-buildpackage -us -uc -b                # Tests überspringen: DEB_BUILD_OPTIONS=nocheck
-utils/paket-pruefen.sh ../nolphin_*_amd64.deb   # prüft, ändert nichts
-sudo apt install ../nolphin_*_amd64.deb     # nur wenn die Prüfung "keine Risiken" meldet
+dpkg-buildpackage -us -uc -b                # ohne Tests: DEB_BUILD_OPTIONS=nocheck
+utils/paket-pruefen.sh ../nolphin_*_amd64.deb   # prüft nur, ändert nichts
+sudo apt install ../nolphin_*_amd64.deb     # erst, wenn die Prüfung "keine Risiken" meldet
 ```
 
-`utils/paket-pruefen.sh` zeigt Mint-Version, Ubuntu-Basis und Architektur, die Felder `Depends`, `Conflicts`, `Breaks`, `Replaces` und `Provides`, Dateien, die schon anderen Paketen gehören, und das Ergebnis von `apt-get -s install`. Würde apt Desktop-Komponenten (Cinnamon, Muffin, GTK, GLib, XApp) ändern oder andere Pakete entfernen, meldet es ein Risiko und endet mit Rückgabewert 1.
+`utils/paket-pruefen.sh` zeigt Mint-Version, Ubuntu-Basis und Architektur, die Felder `Depends`, `Conflicts`, `Breaks`, `Replaces` und `Provides`, Dateien, die bereits einem anderen Paket gehören, und was `apt-get -s install` vorhat. Würde apt dabei Teile des Desktops anfassen (Cinnamon, Muffin, GTK, GLib, XApp) oder andere Pakete entfernen, meldet das Skript ein Risiko und endet mit Rückgabewert 1.
 
-Installiert wird nach `/usr/bin/nolphin`, `/usr/lib/<Architektur>/nolphin/`, `/usr/share/nolphin/` und das Schema `org.nolphin.gschema.xml`. Ältere, aufgeteilte Pakete (`nolphin-data`, `libnolphin-extension1`, `libnolphin-extension-dev`, `gir1.2-nolphin-3.0`, `nolphin-dbg`) ersetzt `apt` dabei automatisch.
+Das Paket installiert nach `/usr/bin/nolphin`, `/usr/lib/<Architektur>/nolphin/` und `/usr/share/nolphin/`, dazu das Schema `org.nolphin.gschema.xml`. Ältere, aufgeteilte Pakete (`nolphin-data`, `libnolphin-extension1`, `libnolphin-extension-dev`, `gir1.2-nolphin-3.0`, `nolphin-dbg`) ersetzt apt dabei von selbst.
 
-Deinstallieren: `sudo apt remove nolphin` (Einstellungen in dconf und Dateien im persönlichen Ordner bleiben erhalten).
+Entfernen geht mit `sudo apt remove nolphin`. Deine Einstellungen in dconf und die Dateien in deinem persönlichen Ordner bleiben dabei liegen.
 
 ---
 

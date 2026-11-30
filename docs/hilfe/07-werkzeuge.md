@@ -1,6 +1,6 @@
 # Werkzeuge im Überblick
 
-Alle Werkzeuge liegen im Menü **Bearbeiten ▸ Werkzeuge**.
+Alle Werkzeuge findest du unter **Bearbeiten ▸ Werkzeuge**.
 
 ![Menü Bearbeiten ▸ Werkzeuge](bilder/menue-werkzeuge.png)
 
@@ -12,8 +12,8 @@ Alle Werkzeuge liegen im Menü **Bearbeiten ▸ Werkzeuge**.
 | Duplikate finden … | gleiche Dateien aufspüren | [Duplikate](hilfe:duplikate) |
 | Versionen ▸ | Stände einer Datei sichern und wiederherstellen | [Versionen](hilfe:versionen) |
 
-## Das Prinzip: erst Vorschau, dann Änderung
+## Erst die Vorschau, dann die Änderung
 
-Jedes Werkzeug zeigt **zuerst, was passieren würde**. Verändert wird erst, wenn Sie ausdrücklich **Anwenden**, **Synchronisieren** oder **In den Papierkorb** wählen. Gelöscht wird nie endgültig und nie ohne Rückfrage; wo es um Dateien geht, landen sie im Papierkorb.
+Jedes Werkzeug zeigt **zuerst, was passieren würde**. Geändert wird erst, wenn du ausdrücklich **Anwenden**, **Synchronisieren** oder **In den Papierkorb** wählst. Endgültig gelöscht wird nie, und nie ohne Rückfrage. Wo Dateien wegfallen, landen sie im Papierkorb.
 
-> **Tipp:** Arbeiten Sie sich mit der Vorschau vor. Sie kostet nichts und zeigt Fehler in der Bedingung sofort.
+> **Tipp:** Nutz die Vorschau ruhig mehrmals. Sie kostet nichts, und ein Fehler in der Bedingung fällt dort sofort auf.

@@ -1,6 +1,6 @@
 # Diagnose und Fehlerbericht
 
-Wenn etwas nicht wie erwartet funktioniert, hilft **Hilfe ▸ Diagnose**.
+Wenn etwas nicht so läuft wie erwartet, schau unter **Hilfe ▸ Diagnose** nach.
 
 ![Das Menü Hilfe mit dem Diagnose-Untermenü](bilder/menue-hilfe.png)
 
@@ -11,27 +11,29 @@ Wenn etwas nicht wie erwartet funktioniert, hilft **Hilfe ▸ Diagnose**.
 | Systeminformationen | Version, System, verfügbare Dienste und gefundene Werkzeuge |
 | Plugin-Status | welche Erweiterungen geladen wurden |
 
-Alle vier öffnen dasselbe Panel auf je einem eigenen Reiter.
+Alle vier öffnen dasselbe Panel, jeweils auf einem eigenen Reiter.
 
 ![Das Diagnose-Panel mit den Systeminformationen](bilder/panel-diagnose.png)
 
 ## Systeminformationen
 
-Der Reiter nennt:
+Dieser Reiter zeigt:
 
-- **Programm:** Nolphin- und GTK-Version
-- **System:** Betriebssystem, Desktop, Sprache, Theme
-- **GVfs-Dienste:** welche Adressarten (z. B. `sftp`, `smb`, `dav`) Ihr System kennt
-- **Gefundene Werkzeuge:** `zip`, `7z`, `rsync`, `git`, `gpg`, `pdfinfo` … mit Pfad – oder „fehlt“
+| Abschnitt | Inhalt |
+| --------- | ------ |
+| Programm | Version von Nolphin und GTK |
+| System | Betriebssystem, Desktop, Sprache, Thema |
+| GVfs-Dienste | welche Adressarten dein System kennt, etwa `sftp`, `smb` oder `dav` |
+| Gefundene Werkzeuge | `zip`, `7z`, `rsync`, `git`, `gpg`, `pdfinfo` und weitere, jeweils mit Pfad oder dem Vermerk „fehlt“ |
 
-Fehlt ein Werkzeug, erklärt das, warum eine Funktion einen Hinweis zeigt. Mit **In die Zwischenablage kopieren** übernehmen Sie den Text.
+Fehlt ein Werkzeug, erklärt das meist, warum eine Funktion einen Hinweis statt eines Ergebnisses zeigt. **In die Zwischenablage kopieren** übernimmt den ganzen Text.
 
 ## Protokoll
 
-Nolphin schreibt Meldungen lokal nach `~/.local/share/nolphin/logs/nolphin.log`. Das Panel zeigt die letzten Zeilen.
+Nolphin schreibt seine Meldungen lokal nach `~/.local/share/nolphin/logs/nolphin.log`. Das Panel zeigt die letzten Zeilen davon.
 
 ## Fehlerbericht
 
-Der Fehlerbericht ist eine **lokale Datei** mit Versionen, Systeminformationen und dem Protokollende. Nolphin **sendet nichts automatisch**; Sie entscheiden, wem Sie die Datei geben.
+Der Fehlerbericht ist eine **Datei auf deinem Rechner** mit Versionen, Systeminformationen, Plugin-Status und den letzten 200 Zeilen des Protokolls. Nolphin **schickt nichts von selbst weg**. Wem du die Datei gibst, entscheidest du.
 
-> **Tipp:** Ein hilfreicher Bericht nennt zusätzlich, was Sie getan haben, was Sie erwartet haben und was stattdessen passiert ist.
+> **Tipp:** Schreib zum Bericht dazu, was du getan hast, was du erwartet hast und was stattdessen passiert ist. Damit lässt sich ein Fehler am schnellsten finden.

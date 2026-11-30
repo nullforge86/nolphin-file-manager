@@ -1,6 +1,6 @@
 # DEB-Pakete erstellen
 
-Mit dem DEB-Ersteller verpacken Sie eigene Dateien als installierbares Debian-Paket (`.deb`) – ohne zusätzliche Werkzeuge. Nolphin schreibt das Paket selbst, ohne `dpkg-deb`.
+Mit dem DEB-Ersteller packst du eigene Dateien in ein installierbares Debian-Paket (`.deb`). Zusätzliche Werkzeuge brauchst du nicht, Nolphin schreibt das Paket selbst und kommt ohne `dpkg-deb` aus.
 
 **Hilfe ▸ .deb-Paket erstellen …** öffnet das Panel.
 
@@ -16,16 +16,18 @@ Mit dem DEB-Ersteller verpacken Sie eigene Dateien als installierbares Debian-Pa
 | Ersteller (Name) | Max Mustermann |
 | Speichern in | Ordner, in dem die `.deb`-Datei entstehen soll |
 
-Unter **Weitere Angaben** stehen Optionen wie Sektion, Priorität, Abhängigkeiten und Homepage.
+Unter **Weitere Angaben** findest du Sektion, Priorität, Abhängigkeiten und Homepage.
 
 ## Inhalt des Pakets
 
-Mit **Datei hinzufügen** und **Ordner hinzufügen** wählen Sie, was ins Paket kommt. Die Liste zeigt je Eintrag:
+Mit **Datei hinzufügen** und **Ordner hinzufügen** wählst du aus, was ins Paket kommt. Die Liste zeigt für jeden Eintrag:
 
-- **Datei / Ordner:** die Quelle auf Ihrem Rechner
-- **Installieren nach:** der Zielpfad auf dem fremden System (z. B. `/usr/bin/demo-tool`)
-- **Startbar:** ob die Datei ausführbar sein soll
+| Spalte | Bedeutung |
+| ------ | --------- |
+| Datei / Ordner | die Quelle auf deinem Rechner |
+| Installieren nach | wohin sie auf dem Zielsystem kommt, etwa `/usr/bin/demo-tool` |
+| Startbar | ob die Datei ausführbar sein soll |
 
 „Entfernen“ nimmt einen Eintrag wieder heraus. **DEB erstellen** schreibt das Paket.
 
-> **Hinweis:** Das Paket enthält nur, was Sie ausdrücklich hinzufügen. Prüfen Sie es vor der Weitergabe, am besten auf einem Testsystem.
+> **Hinweis:** Im Paket landet nur, was du ausdrücklich hinzufügst. Probier es vor der Weitergabe aus, am besten auf einem Testsystem.

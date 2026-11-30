@@ -1,6 +1,6 @@
 # Regeln anwenden
 
-Eine Regel sagt: **Wenn** Dateien bestimmte Bedingungen erfüllen, **dann** soll eine Aktion folgen. Sie öffnen sie mit **Bearbeiten ▸ Werkzeuge ▸ Regeln anwenden …** und wenden sie auf einen von Ihnen gewählten Ordner an.
+Eine Regel heißt: **Wenn** Dateien bestimmte Bedingungen erfüllen, **dann** passiert etwas mit ihnen. Du öffnest das Werkzeug mit **Bearbeiten ▸ Werkzeuge ▸ Regeln anwenden …** und wendest die Regel auf einen Ordner deiner Wahl an.
 
 ![Regeln-Panel mit Bedingung, Aktion und Vorschau](bilder/panel-regeln.png)
 
@@ -9,7 +9,7 @@ Eine Regel sagt: **Wenn** Dateien bestimmte Bedingungen erfüllen, **dann** soll
 | Bedingung | Eingabe |
 | --------- | ------- |
 | Dateityp | Beliebig, Bilder, Videos, Audio, Text, Archive oder Dokumente |
-| Name | mit Platzhaltern, z. B. `*.jpg` oder `rechnung*` |
+| Name | mit Platzhaltern, etwa `*.jpg` oder `rechnung*` |
 | Größe | „größer als“ oder „kleiner als“, in KiB |
 | Änderung | „älter als“ oder „neuer als“, in Tagen |
 
@@ -17,34 +17,32 @@ Alle ausgefüllten Bedingungen müssen **gleichzeitig** zutreffen. Leere Felder 
 
 ## … dann
 
-Wählen Sie die Aktion:
-
 | Aktion | Wirkung |
 | ------ | ------- |
 | Verschieben nach … | verschiebt die Dateien in den Zielordner |
 | Kopieren nach … | kopiert sie dorthin |
 | In den Papierkorb verschieben | legt sie in den Papierkorb |
-| Befehl ausführen | startet einen Befehl pro Datei, `%f` steht für die Datei, z. B. `gzip %f` |
+| Befehl ausführen | startet für jede Datei einen Befehl, `%f` steht für die Datei, etwa `gzip %f` |
 
-Den Ort für Verschieben und Kopieren wählen Sie über **Zielordner …**. Befehle laufen **ohne Shell**, einzeln pro Datei.
+Den Zielordner für Verschieben und Kopieren wählst du über **Zielordner …**. Befehle laufen **ohne Shell**, für jede Datei einzeln.
 
 ## Ablauf
 
-1. Ordner wählen („Ordner wählen …“); „Unterordner einbeziehen“ schließt tiefere Ebenen ein.
+1. Ordner wählen („Ordner wählen …“). Mit „Unterordner einbeziehen“ geht es auch in tiefere Ebenen.
 2. Bedingungen und Aktion einstellen.
-3. **Vorschau**: die Liste nennt die betroffenen Dateien samt Größe. Haken entfernen, was nicht dazugehören soll.
+3. **Vorschau** drücken. Die Liste zeigt die betroffenen Dateien mit ihrer Größe. Nimm die Haken bei allem weg, was nicht dazugehört.
 4. **Anwenden**.
 
-> **Wichtig:** Regeln werden **nur auf Ihren Wunsch** angewendet, nie automatisch im Hintergrund. Sie werden außerdem nicht dauerhaft gespeichert.
+> **Wichtig:** Regeln laufen **nur, wenn du sie startest**, nie von selbst im Hintergrund. Gespeichert werden sie im Moment auch nicht.
 
 ## Stapelverarbeitung
 
-**Bearbeiten ▸ Werkzeuge ▸ Stapelverarbeitung …** ist dasselbe Panel, wirkt aber nicht auf einen ganzen Ordner, sondern auf die **aktuelle Auswahl**. So bearbeiten Sie gezielt eine Handvoll Dateien, etwa mit `gzip %f`.
+**Bearbeiten ▸ Werkzeuge ▸ Stapelverarbeitung …** öffnet dasselbe Panel. Es wirkt aber nicht auf einen ganzen Ordner, sondern nur auf die **aktuelle Auswahl**. Damit bearbeitest du gezielt eine Handvoll Dateien, etwa mit `gzip %f`.
 
 ## Beispiel
 
-*Alle `*.bak`-Dateien eines Ordners in einen Sicherungsordner verschieben:*
+Alle `*.bak`-Dateien eines Ordners sollen in einen Sicherungsordner:
 
 - Name: `*.bak`
 - dann: Verschieben nach … ▸ `~/Sicherung`
-- Vorschau prüfen, dann Anwenden.
+- Vorschau ansehen, dann Anwenden.

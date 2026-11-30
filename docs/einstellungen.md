@@ -2,9 +2,9 @@
 
 # Einstellungen und Anpassung
 
-Ansichten, Verhalten, Anzeige, Listenspalten, Vorschau, Werkzeugleiste, Kontextmenüs, Dokumentvorlagen und Module haben jeweils eine eigene Einstellungsseite. Unten stehen **Exportieren …**, **Importieren …** und **Zurücksetzen …** für alle Einstellungen.
+Ansichten, Verhalten, Anzeige, Listenspalten, Vorschau, Werkzeugleiste, Kontextmenüs, Dokumentvorlagen und Module haben jeweils eine eigene Seite. Ganz unten stehen **Exportieren …**, **Importieren …** und **Zurücksetzen …**, die immer für alle Einstellungen auf einmal gelten.
 
-> **Bekannt:** Einzelne Texte (zum Beispiel im Layout-Editor und in manchen Einstellungsseiten) sind noch englisch.
+> **Noch offen:** Ein paar Texte, etwa im Layout-Editor und auf einzelnen Einstellungsseiten, sind noch englisch.
 
 | | |
 | --- | --- |
@@ -13,7 +13,7 @@ Ansichten, Verhalten, Anzeige, Listenspalten, Vorschau, Werkzeugleiste, Kontextm
 | **Werkzeugleiste** ![Einstellungen: Werkzeugleiste](bilder/einstellungen-werkzeugleiste.png) | **Kontextmenüs** ![Einstellungen: Kontextmenüs](bilder/einstellungen-kontextmenues.png) |
 | **Dokumentvorlagen** ![Einstellungen: Dokumentvorlagen](bilder/einstellungen-vorlagen.png) | **Plugins und Aktionen** ![Einstellungen: Aktionen](bilder/einstellungen-aktionen.png) |
 
-Reihenfolge und Aussehen der Aktionen in den Menüs bearbeitest du im Layout-Editor:
+In welcher Reihenfolge und wie die Aktionen in den Menüs erscheinen, legst du im Layout-Editor fest:
 
 ![Nolphin Actions Layout Editor mit der Liste der Aktionen und Schaltflächen zum Verschieben](bilder/aktionen-layout-editor.png)
 

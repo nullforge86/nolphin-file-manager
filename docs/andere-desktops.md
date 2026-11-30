@@ -2,12 +2,15 @@
 
 # Andere Desktops: XFCE und MATE
 
-Nolphin ist für Linux Mint Cinnamon optimiert, läuft aber auch auf anderen GTK-Desktops wie XFCE und MATE. Die Cinnamon-Bestandteile sind deshalb optional:
+Nolphin ist auf Linux Mint Cinnamon zugeschnitten, läuft aber auch auf anderen GTK-Desktops wie XFCE und MATE. Damit das geht, sind alle Teile, die von Cinnamon kommen, optional. Was dann jeweils passiert:
 
-* **Einstellungen:** Nolphin liest Terminal, Uhrzeitformat, „Zuletzt verwendet“, Schrift und Medien-Optionen aus dem passenden installierten Schema: zuerst das des laufenden Desktops (`XDG_CURRENT_DESKTOP`: unter MATE `org.mate.*`, unter Cinnamon `org.cinnamon.*`, unter GNOME `org.gnome.*`), danach der Reihe nach Cinnamon, MATE, GNOME. So gilt unter MATE das MATE-Terminal, auch wenn Cinnamon-Schemas ebenfalls installiert sind. Fehlt keines davon, nimmt es eigene Ersatz-Schemas (`org.nolphin.compat.*`), die nur in Nolphin wirken. Die Medien-Optionen (Automount, Autostart) sind dann ausgegraut, weil sie dem Desktop gehören.
-* **Symbole:** Nolphin benutzt 86 Symbole mit dem Namen `xsi-…-symbolic` (Seitenleiste, Werkzeugleiste, Menüs), die das Linux-Mint-Paket `xapp-symbolic-icons` liefert. Fehlt es, legt Nolphin beim Start für jedes fehlende Symbol einen Verweis auf das passende Standardsymbol des aktuellen Symbolthemas an (z. B. `xsi-edit-copy-symbolic` → `edit-copy-symbolic`, `xsi-search-symbolic` → `edit-find-symbolic`) und wiederholt das bei einem Themenwechsel. Die Verweise liegen in `~/.cache/nolphin/xsi-fallback`; es werden keine fremden Dateien mitgeliefert, und vorhandene `xsi`-Symbole werden nie ersetzt. In GTK eingebaute Symbole werden als Datei kopiert, die Endung `.symbolic.png` bleibt erhalten (sonst färbt GTK sie falsch), und kaputte Verweise im Thema werden übersprungen. Das Werkzeug `test/icon-theme-coverage` (`NOLPHIN_COVERAGE_ICONS=<Ordner ohne xsi-Dateien> icon-theme-coverage <Thema> …`) zeigt je Thema, was nach dem Ersatz noch fehlt. Ohne diese Maßnahme zeigte Nolphin Verbotsschilder statt Symbolen und wirkte wie ein Fremdkörper.
-* **XApp:** Ohne `libxapp` (`-Dxapp=disabled`) gibt es keine Favoriten (die Menüpunkte fehlen), das Statussymbol für Dateivorgänge ist ein `GtkStatusIcon`, und im Fortschrittsfenster entfällt die Fortschrittsanzeige in der Fensterleiste.
-* **cinnamon-desktop:** Ohne die Bibliothek (`-Dcinnamon_desktop=disabled`) oder ohne ihr Schema `org.cinnamon.desktop.thumbnailers` erzeugt Nolphin Vorschaubilder selbst (`libnolphin-private/nolphin-thumbnailer.c`): Bilder über gdk-pixbuf, alle anderen Typen über die installierten `*.thumbnailer`. Das Format entspricht der Freedesktop-Spezifikation, GNOME und Cinnamon nutzen dieselben Dateien in `~/.cache/thumbnails`. Programme werden ohne Shell gestartet und nach 30 Sekunden beendet. Auf Mint bleibt die bisherige Bibliothek im Einsatz.
+**Einstellungen des Desktops.** Terminal, Uhrzeitformat, „Zuletzt verwendet“, Schrift und Medien-Optionen liest Nolphin aus dem passenden installierten Schema. Zuerst kommt das Schema des laufenden Desktops laut `XDG_CURRENT_DESKTOP` (unter MATE `org.mate.*`, unter Cinnamon `org.cinnamon.*`, unter GNOME `org.gnome.*`), danach der Reihe nach Cinnamon, MATE und GNOME. Unter MATE gilt also das MATE-Terminal, auch wenn die Cinnamon-Schemas ebenfalls installiert sind. Ist keines davon vorhanden, nimmt Nolphin eigene Ersatz-Schemas (`org.nolphin.compat.*`), die nur in Nolphin wirken. Die Medien-Optionen (automatisch einhängen, automatisch starten) sind dann ausgegraut, weil sie dem Desktop gehören.
+
+**Symbole.** Nolphin benutzt 86 Symbole namens `xsi-…-symbolic` in Seitenleiste, Werkzeugleiste und Menüs. Sie stammen aus dem Mint-Paket `xapp-symbolic-icons`. Fehlt das Paket, legt Nolphin beim Start für jedes fehlende Symbol einen Verweis auf das passende Standardsymbol des aktuellen Symbolthemas an, etwa `xsi-edit-copy-symbolic` auf `edit-copy-symbolic` oder `xsi-search-symbolic` auf `edit-find-symbolic`. Bei einem Themenwechsel passiert das neu. Die Verweise liegen in `~/.cache/nolphin/xsi-fallback`. Nolphin liefert dafür keine fremden Dateien mit und ersetzt nie ein vorhandenes `xsi`-Symbol. In GTK eingebaute Symbole werden als Datei kopiert und behalten die Endung `.symbolic.png`, weil GTK sie sonst falsch einfärbt. Kaputte Verweise im Thema werden übersprungen. Mit `test/icon-theme-coverage` siehst du je Thema, was nach dem Ersatz noch fehlt: `NOLPHIN_COVERAGE_ICONS=<Ordner ohne xsi-Dateien> icon-theme-coverage <Thema> …`. Ohne diesen Ersatz zeigte Nolphin auf fremden Desktops Verbotsschilder statt Symbolen.
+
+**XApp.** Ohne `libxapp` (`-Dxapp=disabled`) gibt es keine Favoriten, die Menüpunkte dafür fehlen dann. Das Statussymbol für Dateivorgänge ist ein `GtkStatusIcon`, und im Fortschrittsfenster entfällt die Fortschrittsanzeige in der Fensterleiste.
+
+**cinnamon-desktop.** Ohne die Bibliothek (`-Dcinnamon_desktop=disabled`) oder ohne ihr Schema `org.cinnamon.desktop.thumbnailers` erzeugt Nolphin Vorschaubilder selbst (`libnolphin-private/nolphin-thumbnailer.c`). Bilder laufen über gdk-pixbuf, alle anderen Dateitypen über die installierten `*.thumbnailer`. Das Format folgt der Freedesktop-Spezifikation, GNOME und Cinnamon benutzen dieselben Dateien in `~/.cache/thumbnails`. Die Programme starten ohne Shell und werden nach 30 Sekunden beendet. Auf Mint bleibt es bei der Bibliothek von Cinnamon.
 
 Bauen ohne beide Bibliotheken:
 
@@ -16,7 +19,7 @@ meson setup build-minimal -Dcinnamon_desktop=disabled -Dxapp=disabled
 ninja -C build-minimal
 ```
 
-Ohne Installation und ohne eigene XFCE-/MATE-Sitzung lässt sich ein Start in einer nachgestellten Umgebung (eigene D-Bus-Sitzung, Cinnamon-/MATE-Schemas ausgeblendet) prüfen:
+Du kannst den Start auch ohne Installation und ohne eigene XFCE- oder MATE-Sitzung ausprobieren. Das Skript stellt die Umgebung nach, mit eigener D-Bus-Sitzung und ausgeblendeten Schemas von Cinnamon und MATE:
 
 ```bash
 BUILD=build-minimal test/simulate-other-desktop.sh XFCE
@@ -24,7 +27,7 @@ BUILD=build-minimal test/simulate-other-desktop.sh XFCE
 
 ## Teststand der Desktops (11. Oktober 2026)
 
-Geprüft auf einem Linux-Mint-Rechner, auf dem zusätzlich XFCE und MATE installiert wurden. Alle Funktionsprüfungen liefen in einer echten Sitzung des jeweiligen Desktops mit der Variante ohne `cinnamon-desktop` und `xapp`; Testdaten lagen in eigenen Ordnern und wurden danach gelöscht.
+Geprüft wurde auf einem Linux-Mint-Rechner, auf dem zusätzlich XFCE und MATE installiert waren. Alle Funktionsprüfungen liefen in einer echten Sitzung des jeweiligen Desktops, mit dem Build ohne `cinnamon-desktop` und `xapp`. Die Testdaten lagen in eigenen Ordnern und wurden danach gelöscht.
 
 | Prüfung | MATE | XFCE |
 |---|---|---|
@@ -44,12 +47,12 @@ Geprüft auf einem Linux-Mint-Rechner, auf dem zusätzlich XFCE und MATE install
 
 ## Bekannte Grenzen auf anderen Desktops
 
-* Das Statussymbol im Panel wurde unter XFCE geprüft, unter MATE nicht (der Panel dort wurde nicht angesehen).
-* Der Rechner hatte weiter die Cinnamon-Pakete. Ein Rechner ganz ohne sie wurde nicht getestet, nur die Nachstellung.
-* Der externe Terminal-Ersatz (`x-terminal-emulator`, `mate-terminal`, `xfce4-terminal`, `gnome-terminal`, `xterm`) für Aktionen, die ein Programm in einem Terminal starten, ist eingebaut, aber nicht live ausgelöst. Im Test war `xfce4-terminal` nicht installiert.
-* Der Symbol-Ersatz wurde mit den 11 oben genannten Themen geprüft. Bei anderen Themen kann für einzelne Symbole die Lücke bleiben (es wird nichts vorgetäuscht); das Werkzeug `icon-theme-coverage` zeigt es.
-* Ohne `cinnamon-desktop` gibt es keine Prüfung und Reparatur der Rechte des Vorschaubild-Zwischenspeichers (`--fix-cache`).
-* Ein Ordner mit 40 000 kleinen Dateien machte die Oberfläche in der Testumgebung für über eine halbe Minute zäh und fror sie zeitweise ein. Ob das nur an der Umgebung liegt, ist nicht verglichen.
+* Das Statussymbol im Panel ist unter XFCE geprüft, unter MATE nicht, weil dort das Panel nicht angesehen wurde.
+* Auf dem Testrechner waren die Cinnamon-Pakete weiter installiert. Einen Rechner ganz ohne sie gab es nur in der Nachstellung.
+* Für Aktionen, die ein Programm in einem Terminal starten, sucht Nolphin der Reihe nach `x-terminal-emulator`, `mate-terminal`, `xfce4-terminal`, `gnome-terminal` und `xterm`. Das ist eingebaut, wurde aber nie live ausgelöst. Im Test war `xfce4-terminal` nicht installiert.
+* Der Symbol-Ersatz ist mit den elf Themen aus der Tabelle geprüft. Bei anderen Themen kann für einzelne Symbole eine Lücke bleiben. Nolphin füllt sie dann nicht mit etwas Erfundenem, `icon-theme-coverage` zeigt sie an.
+* Ohne `cinnamon-desktop` fehlt die Prüfung und Reparatur der Rechte des Vorschaubild-Zwischenspeichers (`--fix-cache`).
+* Ein Ordner mit 40 000 kleinen Dateien machte die Oberfläche in der Testumgebung über eine halbe Minute zäh und ließ sie zeitweise einfrieren. Ob das nur an der Umgebung lag, wurde nicht verglichen.
 
 ---
 

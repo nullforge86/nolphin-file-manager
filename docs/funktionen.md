@@ -4,100 +4,140 @@
 
 ## Dateiverwaltung
 
-Tabs, Split View (F3), Symbol-, Listen- und Kompaktansicht, Kopieren und Verschieben mit Pause und Abbruch, Rückgängig und Wiederholen, Papierkorb, Drag & Drop, Berechtigungen, Netzwerkzugriff über GVfs (SMB, NFS, HTTP, HTTPS).
+Das meiste hier kommt aus Nemo: Reiter, geteilte Ansicht (F3), Symbol-, Listen- und Kompaktansicht, Kopieren und Verschieben mit Pause und Abbruch, Rückgängig und Wiederholen, Papierkorb, Ziehen und Ablegen, Zugriffsrechte und Netzwerkzugriff über GVfs (SMB, NFS, HTTP, HTTPS). Archiv- und Git-Vorgänge erscheinen im selben Fortschrittsfenster wie Kopiervorgänge.
 
 ## Archive
 
-| Erstellen und Entpacken | Nur Entpacken und Auslesen (über `7z`) |
-| ----------------------- | -------------------------------------- |
+| Packen und Entpacken | Nur Auslesen und Entpacken (über `7z`) |
+| -------------------- | -------------------------------------- |
 | ZIP, TAR, TAR.GZ, TAR.BZ2, TAR.XZ, TAR.ZST, TAR.LZ4, 7Z | CAB, ARJ, LZH, ISO, CPIO, RPM, DEB |
 | Einzeldateien: XZ, ZST, LZ4 | |
 
-Ist das benötigte Werkzeug nicht installiert, wird das erkannt und angezeigt. Der **Archiv-Manager** liest den Inhalt eines Archivs aus und ändert es gezielt (hinzufügen, ersetzen, entfernen); er arbeitet mit denselben Systemwerkzeugen.
+Nolphin benutzt dafür die Werkzeuge, die auf dem System installiert sind. Fehlt eines, siehst du das, bevor du es brauchst. Der **Archiv-Manager** liest den Inhalt eines Archivs aus und ändert es gezielt, indem er Dateien hinzufügt, ersetzt oder entfernt. Er arbeitet mit denselben Werkzeugen.
 
 ## Vorschau und Metadaten
 
-* **PDF:** Titel, Autor, Seitenzahl, Seitengröße und PDF-Version über `pdfinfo`, Vorschaubild über `pdftocairo` (Paket `poppler-utils`).
-* **Audio und Video:** Dauer, Container, Codecs, Auflösung, Bildrate, Kanäle und Abtastrate über `gst-discoverer-1.0` (Paket `gstreamer1.0-tools`).
-* **Bewertung, Tags, Kommentar:** werden als Datei-Metadaten über GIO gespeichert und im Info-Panel angezeigt.
+Bei **PDF-Dateien** liest `pdfinfo` Titel, Autor, Seitenzahl, Seitengröße und PDF-Version, `pdftocairo` erzeugt das Vorschaubild. Beide kommen aus dem Paket `poppler-utils`.
 
-Fehlt eines der Werkzeuge, steht im Panel ein Hinweis, statt Werte vorzutäuschen.
+Bei **Audio und Video** liefert `gst-discoverer-1.0` aus `gstreamer1.0-tools` Dauer, Container, Codecs, Auflösung, Bildrate, Kanäle und Abtastrate.
+
+**Sterne, Tags und Kommentar** speichert Nolphin als Metadaten der Datei über GIO und zeigt sie im Info-Panel.
+
+Fehlt eines der Werkzeuge, steht im Panel ein Hinweis, und es werden keine erfundenen Werte angezeigt.
 
 ## Git
 
-Der Git-Status jeder Datei erscheint als Overlay-Symbol im Ordner. Das Panel führt durch die Schritte „Änderungen“, „Speichern“ und „Mit dem Server“ und zeigt Verlauf und Unterschiede.
+In einem Repository trägt jede Datei ein kleines Symbol mit ihrem Git-Status. Nolphin holt den Status im Hintergrund und hält ihn aktuell.
+
+Rechtsklick ▸ **Git** öffnet die Git-Seite im Arbeitsbereich. Sie startet im Reiter **Schnell**, der für die meisten Tage reicht: Änderungen ansehen und vormerken, mit einer kurzen Nachricht committen (auf Wunsch gleich mit Push) und mit dem Server synchronisieren, abgleichen, pullen oder pushen. Ist nichts vorgemerkt, merkt der Commit alle Änderungen selbst vor.
+
+Die weiteren Reiter gehen tiefer:
+
+| Reiter | Was du dort machst |
+| ------ | ------------------ |
+| Änderungen | vormerken und zurücknehmen, Unterschiede ansehen, verschieben, löschen, verwerfen, Reset, Stash, nicht versionierte Dateien bereinigen, Repository anlegen oder klonen |
+| Verlauf | Commits ansehen, als Graph oder pro Datei, Revert und Cherry-pick |
+| Branches | anlegen, wechseln, umbenennen, löschen, zusammenführen, Rebase, Branches vergleichen, Standard-Branch festlegen |
+| Server | Remotes verwalten, Fetch und Pull (Merge, Rebase, nur Fast-Forward), alle Spielarten von Push bis `--force-with-lease`, Testlauf, atomarer Push, Push-Verlauf |
+| Tags | leichte und annotierte Tags, Versionsvorschlag, Tags hoch- und herunterladen |
+| Konflikte | lokale und entfernte Fassung nebeneinander, farbig markiert, Bereiche einzeln oder die ganze Datei übernehmen, Merge abschließen |
+| GitHub | über die GitHub-CLI `gh`: Repositories anlegen und veröffentlichen, Dateien, Collaborators, Pull Requests mit Reviews, Issues mit Labels und Meilensteinen, Actions, Releases |
+
+Alle Befehle laufen mit sichtbarem Fortschritt und lassen sich abbrechen. Vor gefährlichen Aktionen fragt die Seite nach. Für den Reiter GitHub muss `gh` installiert und mit `gh auth login` angemeldet sein. Zugangsdaten verwalten Git und `gh` selbst, Nolphin speichert keine Passwörter.
 
 ## Werkzeuge
 
-* **Ordner vergleichen und synchronisieren:** vergleicht zwei Ordner über `rsync -n` und zeigt, was neu, geändert oder in Konflikt ist. Abgeglichen wird in **eine** Richtung, im Ziel wird **nie etwas gelöscht**.
-* **Regeln anwenden:** Bedingungen (Dateityp, Name mit Platzhaltern, Größe, Änderungsdatum) und eine Aktion; zuerst die Vorschau, dann „Anwenden“. Regeln werden derzeit nicht dauerhaft gespeichert.
-* **Duplikate finden:** nach Name, Größe oder Inhalt (Prüfsumme) in einem Ordner samt Unterordnern; gelöscht wird nur in den Papierkorb und nach Bestätigung.
-* **Versionen:** Nolphin sichert Versionen einer Datei in `~/.local/share/nolphin/versions`; wiederherstellen, löschen und – bei Textdateien – mit der aktuellen Datei vergleichen.
+**Ordner vergleichen und synchronisieren.** Nolphin vergleicht zwei Ordner mit `rsync -n` und zeigt, was neu, geändert oder in Konflikt ist. Abgeglichen wird in eine Richtung, und im Ziel wird nie etwas gelöscht.
+
+**Regeln anwenden.** Du legst Bedingungen fest (Dateityp, Name mit Platzhaltern, Größe, Änderungsdatum) und eine Aktion. Erst kommt die Vorschau, dann „Anwenden“. Regeln werden im Moment nicht dauerhaft gespeichert.
+
+**Duplikate finden.** Gesucht wird nach Name, Größe oder Inhalt (über eine Prüfsumme), im gewählten Ordner samt Unterordnern. Gelöscht wird nur in den Papierkorb und erst nach deiner Bestätigung.
+
+**Versionen.** Nolphin sichert Fassungen einer Datei in `~/.local/share/nolphin/versions`. Du kannst sie zurückholen, löschen und bei Textdateien mit der aktuellen Fassung vergleichen.
 
 ## Suche
 
-Die Dateinamensuche versteht neben Platzhaltern (`*`, `?`) und regulären Ausdrücken (Schalter `.*`) diese Operatoren:
+Die Suche nach Dateinamen kennt Platzhalter (`*`, `?`), reguläre Ausdrücke (Schalter `.*`) und diese Operatoren:
 
 | Eingabe | Bedeutung |
 | ------- | --------- |
-| `jahr bericht` | UND: beide Begriffe im Namen (Leerzeichen) |
-| `foto ODER bericht` | ODER (auch `OR` oder `\|`); UND bindet stärker als ODER |
-| `bericht NICHT entwurf` | NICHT (auch `NOT` oder `-entwurf`) |
-| `"mein bericht.txt"` | exakt: der ganze Name muss übereinstimmen |
+| `jahr bericht` | UND: beide Begriffe im Namen |
+| `foto ODER bericht` | ODER, auch `OR` oder `\|`. UND bindet stärker als ODER. |
+| `bericht NICHT entwurf` | NICHT, auch `NOT` oder `-entwurf` |
+| `"mein bericht.txt"` | exakt: der ganze Name muss passen |
 
-Die Schlüsselwörter gelten unabhängig von der Groß-/Kleinschreibung; ein Begriff, der selbst „nicht“ oder „oder“ heißt, lässt sich deshalb nur in Anführungszeichen suchen.
+Groß- und Kleinschreibung spielt bei den Schlüsselwörtern keine Rolle. Willst du nach einem Wort suchen, das selbst „nicht“ oder „oder“ heißt, setz es in Anführungszeichen.
 
 ## Fenster, Reiter und Orte
 
-* **Geteilte Ansicht:** bis zu vier Bereiche, Aufteilung waagerecht oder senkrecht, Bereiche duplizieren, maximieren und schließen.
-* **Arbeitsbereiche:** speichern Reiter, Teilung, Fenstergröße und Panels unter einem Namen; Laden, Duplizieren und Löschen im Panel. Beim Beenden merkt sich Nolphin die letzte Sitzung.
-* **Gehe zu:** Verlauf, häufig verwendete Orte und Reiter; „Zwischenablage als Datei einfügen“ im Bearbeiten-Menü.
+Die **geteilte Ansicht** hat bis zu vier Bereiche, waagerecht oder senkrecht angeordnet. Bereiche lassen sich duplizieren, maximieren und schließen.
+
+**Arbeitsbereiche** speichern Reiter, Teilung, Fenstergröße und Panels unter einem Namen. Laden, duplizieren und löschen kannst du sie im Panel. Beim Beenden merkt sich Nolphin außerdem die letzte Sitzung.
+
+Unter **Gehe zu** findest du Verlauf, häufig besuchte Orte und die offenen Reiter. Im Menü Bearbeiten gibt es „Zwischenablage als Datei einfügen“.
+
+## Terminal
+
+Das Terminal (F4) öffnet im aktuellen Ordner. Über sein Menü „Terminal“ legst du weitere Reiter an und schließt sie wieder. „Leeren“ (Strg+L) und „Zurücksetzen und leeren“ zeichnen danach den Prompt neu.
 
 ## Handy-Austausch
 
-Der Austausch läuft **nur verschlüsselt** und braucht die **Handy-App** [Nolphin Handy](https://github.com/kaysiebke-cell/nolphin-handy) (eigenes Projekt, reines Android-Framework, keine Bibliotheken). Für Nolphin selbst ist die App eine **optionale Erweiterung**: Alles andere in Nolphin läuft ohne sie.
+Der Austausch läuft **nur verschlüsselt** und braucht die Handy-App [Nolphin Handy](https://github.com/kaysiebke-cell/nolphin-handy). Sie ist ein eigenes Projekt, kommt mit dem reinen Android-Framework aus und braucht keine fremden Bibliotheken. Für Nolphin ist sie eine Erweiterung: Wer sie nicht nutzt, verliert nur den Handy-Austausch.
 
-* **Einstieg:** Klick auf **Handy** in der Seitenleiste unter „Mein Rechner“ oder Datei ▸ Handy-Austausch. Nolphin startet den Austausch, zeigt den **QR-Code** im Arbeitsbereich und öffnet den Ordner `~/Handy` in der Hauptansicht. Es gibt nichts einzustellen.
-* **Verbinden:** In der App auf **„QR-Code scannen und verbinden“** tippen und den Code mit der Kamera der App scannen. Die App verbindet sich sofort verschlüsselt und prüft dabei, dass es genau dieser PC ist (Fingerabdruck im QR-Code). Das Handy hält ruhig und **gerade** vor den Bildschirm (etwa 15 bis 30 Zentimeter). Hilfreich ist ein großer, heller QR-Code.
-* **Handy → PC:** Die App sendet Dateien und ganze Ordner (mit Unterordnern). Sie landen in `~/Handy/Vom Handy`, nichts wird überschrieben.
-* **PC → Handy:** Dateien auf **Handy** in der Seitenleiste ziehen oder Rechtsklick ▸ **An Handy senden**. Beides kopiert nach `~/Handy/Zum Handy`; die App lädt neue Dateien von selbst nach `Download/Nolphin`.
-* **Dateimanager auf dem Handy:** Die App ist zugleich ein Dateimanager für das Handy (Kopieren, Verschieben, Umbenennen, ZIP, Papierkorb, Speicheranalyse). Eine Beschreibung steht in der README des Projekts.
-* **Voraussetzungen am PC:** `openssl` und `glib-networking` (siehe [Abhängigkeiten](DEPENDENCIES.md)). Fehlt eines, startet der Austausch nicht und sagt es; es gibt keinen Rückfall auf unverschlüsselt. Die Erstinstallation der App auf dem Handy erfolgt von Hand (zum Beispiel per USB), Aktualisierungen holt die App selbst.
-* **Sicherheit:** TLS mit einem selbst erstellten Zertifikat, pro Schlüssel neu; die App akzeptiert nur genau dieses Zertifikat (Fingerabdruck im Link). Dazu ein 128-Bit-Schlüssel, nur Verbindungen aus privaten Netzen, nie überschreiben, Selbstabschaltung nach 15 Minuten ohne Anfrage, Schlüsselwechsel und Beenden widerrufen alles. **Den QR-Code nur dem eigenen Handy zeigen**: Er enthält den Schlüssel. Die Verbindung ist verschlüsselt, ein Mitlesen im WLAN nützt nichts.
+**Starten.** Wähl **Datei ▸ Handy ▸ Austausch öffnen …**. Nolphin startet den Austausch, zeigt rechts einen QR-Code und öffnet in der Hauptansicht den Ordner `~/Handy`. Einstellen musst du nichts. Der Eintrag **Handy** in der Seitenleiste unter „Mein Rechner“ öffnet nur diesen Ordner, darunter steht „Vom Handy“ für den Eingang. Ist die App verbunden, bekommt „Handy“ einen grünen Punkt.
+
+**Verbinden.** In der App auf **„QR-Code scannen und verbinden“** tippen und den Code mit der Kamera der App erfassen. Die App verbindet sich sofort verschlüsselt und prüft über den Fingerabdruck im QR-Code, dass sie wirklich mit diesem PC spricht. Am besten hältst du das Handy ruhig und gerade vor den Bildschirm, etwa 15 bis 30 Zentimeter entfernt. Ein großer, heller QR-Code hilft.
+
+**Vom Handy zum PC.** Die App schickt Dateien und ganze Ordner mit Unterordnern. Alles landet in `~/Handy/Vom Handy`, überschrieben wird nichts.
+
+**Vom PC zum Handy.** Zieh Dateien auf **Handy** in der Seitenleiste oder wähl Rechtsklick ▸ **An Handy senden**. Beides kopiert die Dateien nach `~/Handy`. Alles, was direkt in diesem Ordner liegt (ohne Unterordner), kann das Handy laden. Die App holt neue Dateien von selbst nach `Download/Nolphin`.
+
+**Dateimanager auf dem Handy.** Die App ist zugleich ein Dateimanager fürs Handy, mit Kopieren, Verschieben, Umbenennen, ZIP, Papierkorb und Speicheranalyse. Mehr dazu in der README des App-Projekts.
+
+**Was der PC braucht.** `openssl` und `glib-networking` (siehe [Abhängigkeiten](DEPENDENCIES.md)). Fehlt eines davon, startet der Austausch nicht und sagt warum. Eine unverschlüsselte Ausweichlösung gibt es nicht. Die App kommt beim ersten Mal von Hand aufs Handy, etwa per USB. Danach aktualisiert sie sich selbst.
+
+**Sicherheit.** Die Verbindung läuft über TLS mit einem selbst erstellten Zertifikat, das zu jedem Schlüssel neu entsteht. Die App nimmt nur genau dieses Zertifikat an, weil sein Fingerabdruck im Link steht. Dazu kommen ein 128-Bit-Schlüssel und weitere Grenzen: Verbindungen nur aus privaten Netzen, nichts wird überschrieben, nach 15 Minuten ohne Anfrage schaltet sich der Austausch ab, und ein Schlüsselwechsel oder „Beenden“ macht alle bisherigen Zugänge ungültig. Zeig den QR-Code nur deinem eigenen Handy, denn er enthält den Schlüssel. Wer im WLAN mitliest, kann mit dem verschlüsselten Verkehr nichts anfangen.
 
 ## GID-Projekte
 
-* **Projektliste:** Der Bereich „GID-Projekte“ sitzt unter Orte bzw. Ordnerbaum und lässt sich über Ansicht ▸ Seitenleiste ▸ „GID-Projekte anzeigen“ ein- und ausblenden. Jedes Projekt ist ein lokaler Ordner, bei einem Git-Repository steht der aktuelle Branch daneben (aus `.git/HEAD` gelesen, ohne `git`).
-* **Hinzufügen und Entfernen:** „Projekt hinzufügen …“ in der Seitenleiste, Gehe zu ▸ GID-Projekte oder im Kontextmenü eines Ordners „Als GID-Projekt hinzufügen“. Entfernen nimmt nur den Eintrag aus der Liste und löscht nie Dateien. Ein nicht mehr vorhandener Ordner wird markiert, nicht gelöscht.
-* **README im Arbeitsbereich:** Ein Klick auf ein Projekt zeigt dessen `README.md` (auch `README.markdown`) als gerenderten, markier- und kopierbaren Text. Fehlt die README, steht dort ein klarer Hinweis. Links ins Projekt öffnen den Ordner in der Hauptansicht, Web-Links den Browser.
-* **Darstellung wie bei GitHub:** Überschriften mit Linie, Tabellen (Ausrichtung, Streifen, bei Bedarf waagerecht scrollbar), Aufgabenlisten mit Kästchen, Zitate, Code, Trennlinien, Fett, Kursiv, Durchgestrichen. Die Farben kommen aus dem aktiven GTK-Theme, hell wie dunkel.
-* **HTML wie auf GitHub:** `<p>`, `<div>` und `<center>` mit Ausrichtung, `<h1>` bis `<h6>`, `<details>` mit `<summary>` (zugeklappt, per Klick aufklappbar), `<kbd>`, `<sub>`, `<sup>`, `<br>` und `<img>` mit Breite.
-* **Bilder nur lokal:** Bilder aus dem Projektordner werden angezeigt und an die Panelbreite angepasst. Bilder von Webseiten lädt Nolphin bewusst nie, sie erscheinen als Alternativtext. Es gibt keinen Netzwerkzugriff.
+**Projektliste.** Der Bereich „GID-Projekte“ sitzt in der Seitenleiste unter den Orten oder dem Ordnerbaum. Ein- und ausblenden lässt er sich über Ansicht ▸ Seitenleiste ▸ „GID-Projekte anzeigen“. Jedes Projekt ist ein lokaler Ordner. Bei Git-Repositories steht der aktuelle Branch daneben, den Nolphin direkt aus `.git/HEAD` liest, ohne `git` aufzurufen.
+
+**Hinzufügen und Entfernen.** Neue Projekte kommen über „Projekt hinzufügen …“ in der Seitenleiste, über Gehe zu ▸ GID-Projekte oder über „Als GID-Projekt hinzufügen“ im Kontextmenü eines Ordners dazu. Entfernen nimmt nur den Eintrag aus der Liste, Dateien werden nie gelöscht. Gibt es einen Ordner nicht mehr, wird er markiert und bleibt stehen.
+
+**README im Arbeitsbereich.** Ein Klick auf ein Projekt zeigt seine `README.md` (oder `README.markdown`) als fertig gesetzten Text, den du markieren und kopieren kannst. Fehlt die README, steht dort ein klarer Hinweis.
+
+**Durch das Projekt klicken.** Links auf andere `.md`-Dateien öffnen diese im selben Panel, relativ zur gerade angezeigten Datei. Sprunglinks wie `#abschnitt` oder `datei.md#abschnitt` scrollen zur passenden Überschrift. Oben gibt es eine Leiste mit Zurück, Vor, der README des übergeordneten Ordners, der README des Projekts und Brotkrumen für den aktuellen Pfad. Links auf Ordner öffnen den Ordner in der Hauptansicht, Weblinks den Browser. Wählst du im Dateimanager eine `.md`-Datei aus, erscheint sie ebenfalls im Panel. Die Navigation endet an der Git-Wurzel des Projekts, Links nach außerhalb werden nicht geöffnet.
+
+**Darstellung wie bei GitHub.** Überschriften mit Linie, Tabellen mit Ausrichtung und Streifen (zu breite scrollen waagerecht), Aufgabenlisten mit Kästchen, Zitate, Code, Trennlinien, fett, kursiv und durchgestrichen. Die Farben kommen aus dem aktiven GTK-Thema, hell wie dunkel.
+
+**HTML wie bei GitHub.** Unterstützt werden `<p>`, `<div>` und `<center>` mit Ausrichtung, `<h1>` bis `<h6>`, `<details>` mit `<summary>` (zugeklappt, per Klick aufklappbar), `<kbd>`, `<sub>`, `<sup>`, `<br>` und `<img>` mit Breitenangabe.
+
+**Bilder nur lokal.** Bilder aus dem Projektordner werden angezeigt und an die Breite des Panels angepasst. Bilder aus dem Netz lädt Nolphin absichtlich nie, an ihrer Stelle steht der Alternativtext. Die GID-Seite greift überhaupt nicht aufs Netz zu.
 
 ## Diagnose
 
-Unter Hilfe ▸ Diagnose zeigt Nolphin das Protokoll, Systeminformationen mit den gefundenen Hilfswerkzeugen, den Status der geladenen Plugins und erstellt einen Fehlerbericht.
+Unter Hilfe ▸ Diagnose findest du das Protokoll, Systeminformationen mit den gefundenen Hilfswerkzeugen und den Status der geladenen Plugins. Von dort aus lässt sich auch ein Fehlerbericht erstellen.
 
 ## DEB-Paket erstellen
 
-Der Ersteller (`src/nolphin-deb-builder.c`) schreibt das Paket aus `debian-binary`, `control.tar.gz` und `data.tar.gz` direkt als `ar`-Archiv. Pflichtfelder sind Paketname, Version, Architektur, Maintainer und Beschreibung. Sektion, Priorität, Abhängigkeiten und Homepage sind optional.
+Der Ersteller (`src/nolphin-deb-builder.c`) setzt das Paket aus `debian-binary`, `control.tar.gz` und `data.tar.gz` selbst als `ar`-Archiv zusammen. Pflicht sind Paketname, Version, Architektur, Maintainer und Beschreibung. Sektion, Priorität, Abhängigkeiten und Homepage kannst du weglassen.
 
 ## CAD- und 3D-Dateien
 
-* **STL:** ASCII oder binär, bei Binär-STL die Anzahl der Dreiecke
-* **STEP/STP:** Header-Informationen (Beschreibung, Dateiname, Zeitstempel, Autor, Schema)
-* **FreeCAD `.FCStd`:** Dokumentinformationen und eingebettetes Vorschaubild
-* **IGES, OBJ, 3MF, DXF, DWG:** Erkennung; gibt es für ein Format noch keine echte Vorschau, steht das ausdrücklich da
+| Format | Was Nolphin zeigt |
+| ------ | ----------------- |
+| STL | ASCII oder binär, bei binären Dateien die Zahl der Dreiecke |
+| STEP/STP | Angaben aus dem Header: Beschreibung, Dateiname, Zeitstempel, Autor, Schema |
+| FreeCAD `.FCStd` | Dokumentinformationen und das eingebettete Vorschaubild |
+| IGES, OBJ, 3MF, DXF, DWG | Nolphin erkennt das Format. Wo es noch keine echte Vorschau gibt, steht das ausdrücklich da. |
 
 ## Prüfsummen, Verschlüsselung, ACL
 
-* **Prüfsummen:** MD5, SHA-1, SHA-256, SHA-512, BLAKE2
-* **Verschlüsselung:** GPG
-* **ACL:** Verwaltung über `getfacl` und `setfacl`
+Prüfsummen gibt es als MD5, SHA-1, SHA-256, SHA-512 und BLAKE2. Verschlüsselt wird mit GPG. Die ACL-Verwaltung läuft über `getfacl` und `setfacl`.
 
 ## Papierkorb und Auswahlen
 
-Der Papierkorb wird nach einer einstellbaren Aufbewahrungsdauer bereinigt, bei Überschreiten eines Größenlimits erscheint eine Warnung. Benannte Dateiauswahlen lassen sich speichern und wiederherstellen.
+Der Papierkorb wird nach einer einstellbaren Zeit geleert. Wird er größer als ein festgelegtes Limit, warnt Nolphin. Dateiauswahlen kannst du unter einem Namen speichern und später wiederherstellen.
 
 ---
 

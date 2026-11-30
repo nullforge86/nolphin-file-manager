@@ -1,12 +1,17 @@
 ---
-name: Feature request (OBSOLETE)
-about: Feature requests are no longer accepted here, please use https://github.com/orgs/linuxmint/discussions instead.
+name: Idee oder Wunsch
+about: Eine neue Funktion oder eine Verbesserung vorschlagen
 title: ""
 labels: ["FEATURE REQUEST"]
 assignees: ''
 
 ---
 
-Please use:
+**Worum geht es?**
+Beschreib kurz, was dir fehlt oder was dich stört.
 
-https://github.com/orgs/linuxmint/discussions
+**Wie stellst du dir die Lösung vor?**
+Was soll Nolphin tun, und wo in der Oberfläche würdest du es suchen?
+
+**Wie machst du es heute?**
+Gibt es einen Umweg, ein anderes Programm oder einen Befehl, mit dem du es gerade löst?

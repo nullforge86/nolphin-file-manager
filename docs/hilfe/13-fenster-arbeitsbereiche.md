@@ -7,11 +7,11 @@
 | Neuer Reiter | Strg+T |
 | Neues Fenster | Strg+N |
 
-Das Menü **Gehe zu ▸ Reiter** listet alle Reiter des Fensters; ein Klick wechselt dorthin.
+**Gehe zu ▸ Reiter** listet alle Reiter des Fensters, ein Klick wechselt dorthin.
 
 ## Geteilte Ansicht
 
-Zeigt zwei oder mehr Ordner nebeneinander – ideal zum Kopieren und Vergleichen. Alle Befehle stehen unter **Ansicht ▸ Geteilte Ansicht**:
+Damit siehst du zwei oder mehr Ordner nebeneinander, was beim Kopieren und Vergleichen viel Klickerei spart. Alle Befehle stehen unter **Ansicht ▸ Geteilte Ansicht**:
 
 ![Das Menü Ansicht ▸ Geteilte Ansicht](bilder/menue-geteilte-ansicht.png)
 
@@ -20,24 +20,27 @@ Zeigt zwei oder mehr Ordner nebeneinander – ideal zum Kopieren und Vergleichen
 | Zusätzliche Leiste (F3) | fügt einen weiteren Bereich hinzu |
 | Ansicht horizontal teilen (Umschalt+F3) | teilt waagerecht statt senkrecht |
 | Bereich duplizieren | legt eine Kopie des aktiven Bereichs an |
-| Bereich maximieren | der aktive Bereich füllt das Fenster |
+| Bereich maximieren | der aktive Bereich füllt das ganze Fenster |
 | Bereich schließen | entfernt den aktiven Bereich |
+| Layout | wählt eine fertige Aufteilung: zwei oder drei Spalten, 2×2, ein großer Bereich mit zwei kleinen, zwei Zeilen |
 
-Es sind bis zu **vier Bereiche** möglich. Jeder hat seine eigene Adressleiste und seinen eigenen Ordner; der Bereich, in dem Sie zuletzt geklickt haben, ist aktiv.
+Bis zu **vier Bereiche** sind möglich. Jeder hat seine eigene Adressleiste und seinen eigenen Ordner. Aktiv ist der Bereich, in den du zuletzt geklickt hast.
 
 ![Vier Bereiche mit verschiedenen Ordnern](bilder/ansicht-vier-bereiche.png)
 
-> **Tipp:** Ziehen Sie Dateien mit der Maus von einem Bereich in den anderen, oder kopieren Sie mit Strg+C im einen und Strg+V im anderen.
+Mit **Strg+Alt+1** bis **4** springst du direkt in einen Bereich, mit **Alt+Umschalt+Links** zurück in den zuletzt aktiven. **Strg+Alt+0** blendet kurz die Nummern der Bereiche ein, **Strg+Alt+X** tauscht den aktiven Bereich mit dem nächsten.
+
+> **Tipp:** Zieh Dateien mit der Maus von einem Bereich in den anderen, oder kopier sie mit Strg+C im einen und füg sie mit Strg+V im anderen ein.
 
 ## Arbeitsbereiche
 
-Ein **Arbeitsbereich** merkt sich Ihre Fensteranordnung: Reiter, Teilung, Fenstergröße und die geöffneten Panels. So holen Sie ein Arbeitsumfeld mit einem Klick zurück.
+Ein **Arbeitsbereich** merkt sich deine Fensteranordnung: Reiter, Teilung, Fenstergröße und die offenen Panels. So holst du eine eingerichtete Arbeitsumgebung mit einem Klick zurück.
 
 ![Das Menü Datei ▸ Arbeitsbereiche](bilder/menue-arbeitsbereiche.png)
 
-1. Richten Sie das Fenster so ein, wie Sie es brauchen.
+1. Richte das Fenster so ein, wie du es brauchst.
 2. **Datei ▸ Arbeitsbereiche ▸ Speichern …**
-3. Geben Sie einen Namen ein und drücken Sie **Speichern**.
+3. Gib einen Namen ein und drück **Speichern**.
 
 ![Das Panel Arbeitsbereiche mit einem gespeicherten Arbeitsbereich](bilder/panel-arbeitsbereiche.png)
 
@@ -47,8 +50,8 @@ Ein **Arbeitsbereich** merkt sich Ihre Fensteranordnung: Reiter, Teilung, Fenste
 | Duplizieren | legt eine Kopie unter neuem Namen an |
 | Löschen | entfernt den gewählten Arbeitsbereich |
 
-Die Spalte **Inhalt** nennt kurz, was gespeichert ist (z. B. „1 + 1 Reiter, geteilt“).
+Die Spalte **Inhalt** sagt kurz, was gespeichert ist, etwa „1 + 1 Reiter, geteilt“.
 
 ## Letzte Sitzung
 
-Beim Beenden merkt sich Nolphin außerdem die **letzte Sitzung**. Ob sie beim nächsten Start wiederhergestellt wird, legen Sie in den Einstellungen (Verhalten: „Reiter des letzten Fensters beim Start wiederherstellen“) fest.
+Beim Beenden merkt sich Nolphin außerdem die **letzte Sitzung**. Ob sie beim nächsten Start zurückkommt, legst du in den Einstellungen unter Verhalten fest: „Reiter des letzten Fensters beim Start wiederherstellen“.

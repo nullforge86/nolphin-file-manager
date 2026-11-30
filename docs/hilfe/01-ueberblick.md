@@ -1,6 +1,6 @@
 # Willkommen bei Nolphin
 
-Nolphin ist ein Dateimanager für Linux Mint (Cinnamon). Sein Grundgedanke: **Die Funktion kommt zur Datei – nicht umgekehrt.** Statt ständig zwischen Dateimanager, Terminal und Zusatzprogrammen zu wechseln, öffnen sich Vorschau, Eigenschaften, Archive, Git und viele Werkzeuge in einem festen **Arbeitsbereich rechts** neben Ihren Dateien.
+Nolphin ist ein Dateimanager für Linux Mint mit Cinnamon. Der Gedanke dahinter: **Die Funktion kommt zur Datei, nicht umgekehrt.** Statt zwischen Dateimanager, Terminal und Zusatzprogrammen hin und her zu springen, öffnen sich Vorschau, Eigenschaften, Archive, Git und die übrigen Werkzeuge in einem festen **Arbeitsbereich rechts** neben deinen Dateien.
 
 ![Nolphin: links die Orte, in der Mitte die Dateien, rechts der Arbeitsbereich](bilder/uebersicht.png)
 
@@ -8,52 +8,59 @@ Nolphin ist ein Dateimanager für Linux Mint (Cinnamon). Sein Grundgedanke: **Di
 
 | Bereich | Wo | Wozu |
 | ------- | -- | ---- |
-| Seitenleiste | links | Orte, Lesezeichen, Laufwerke, Netzwerk |
-| Hauptansicht | Mitte | Dateien und Ordner (Symbole, Liste, kompakt, Galerie) |
+| Seitenleiste | links | Orte, Lesezeichen, Laufwerke, Netzwerk, Handy, GID-Projekte |
+| Hauptansicht | Mitte | Dateien und Ordner als Symbole, Liste, kompakt oder Galerie |
 | Arbeitsbereich | rechts | Vorschau, Eigenschaften, Archive, Git, Terminal und die Werkzeuge |
 
-Der Arbeitsbereich zeigt in Ruhe die **Vorschau** der gewählten Datei. Öffnen Sie eine Funktion, wechselt er auf deren Panel; „Zur Vorschau“ oben führt zurück.
+Solange du nichts anderes öffnest, zeigt der Arbeitsbereich die **Vorschau** der gewählten Datei. Rufst du eine Funktion auf, wechselt er zu deren Panel. „Zur Vorschau“ oben bringt dich zurück.
 
 > **Tipp:** **F11** blendet den Arbeitsbereich ein und aus, **F4** öffnet das Terminal im aktuellen Ordner.
 
 ## Was Nolphin zusätzlich kann
 
-- **Vorschau und Metadaten:** PDF, Audio, Video, CAD; Bewertung, Tags und Kommentar zu jeder Datei
-- **Git:** Status-Symbole an den Dateien und ein Panel zum Speichern und Abgleichen
-- **Archive:** erstellen, entpacken und im Archiv-Manager direkt ändern
-- **Werkzeuge:** Ordner synchronisieren, Regeln anwenden, Duplikate finden, Versionen sichern, Massenumbenennung
-- **Handy-Austausch:** Bilder und Dateien in beide Richtungen über das WLAN tauschen, ein Klick auf „Handy“ und ein QR-Code; eine kleine Android-App (mit eigenem QR-Scanner) empfängt Dateien vom PC von selbst
-- **Suche** mit UND, ODER, NICHT und exakten Treffern
+- **Vorschau und Metadaten:** PDF, Audio, Video, CAD, dazu Sterne, Tags und Kommentar für jede Datei
+- **Git:** Symbole an den Dateien und eine eigene Git-Seite, vom schnellen Commit bis zu Branches, Konflikten und GitHub
+- **Archive:** packen, entpacken und im Archiv-Manager direkt ändern
+- **Werkzeuge:** Ordner abgleichen, Regeln anwenden, Duplikate finden, Versionen sichern, Massenumbenennung
+- **Handy-Austausch:** Dateien und Bilder verschlüsselt über das WLAN in beide Richtungen schicken. Ein Klick auf „Handy“ zeigt einen QR-Code, die Android-App scannt ihn und verbindet sich.
+- **Suche** mit UND, ODER, NICHT und exakten Namen
 - **Mehrere Bereiche** nebeneinander und speicherbare **Arbeitsbereiche**
+- **GID-Projekte:** die README deiner Projekte direkt im Arbeitsbereich
 - **Diagnose** mit Fehlerbericht
 
-## Ehrlich statt vorgetäuscht
+## Nichts wird vorgetäuscht
 
-Fehlt ein Hilfsprogramm (zum Beispiel für die PDF-Vorschau oder ein Archivformat), meldet Nolphin das, statt eine Funktion zu simulieren. Unter **Hilfe ▸ Diagnose ▸ Systeminformationen** sehen Sie, welche Werkzeuge gefunden wurden.
+Fehlt ein Hilfsprogramm, etwa für die PDF-Vorschau oder ein Archivformat, sagt Nolphin das, statt so zu tun, als ginge es. Unter **Hilfe ▸ Diagnose ▸ Systeminformationen** siehst du, welche Werkzeuge gefunden wurden.
 
-## Klassische Dialoge
+## Wenige Dialoge
 
-Es gibt nur wenige Dialoge: Dateiauswahl, Bestätigungen (Löschen, Überschreiben), Fehlermeldungen, Zugangsdaten für Netzlaufwerke und „Über Nolphin“. Alles andere bleibt im Hauptfenster.
+Eigene Fenster gibt es nur für die Dateiauswahl, Rückfragen vor dem Löschen oder Überschreiben, Fehlermeldungen, Zugangsdaten für Netzlaufwerke und „Über Nolphin“. Alles andere bleibt im Hauptfenster.
 
-## So finden Sie sich in der Hilfe zurecht
+## So benutzt du die Hilfe
 
-Links wählen Sie ein Thema, über das Suchfeld filtern Sie die Liste nach einem Stichwort. **Esc** oder „Schließen“ führt zurück zu Ihren Dateien.
+Links wählst du ein Thema, das Suchfeld filtert die Liste nach einem Stichwort. **Esc** oder „Schließen“ bringt dich zurück zu deinen Dateien.
 
 ## Alle Themen
 
 | Thema | Inhalt |
 | ----- | ------ |
 | [Dateien verwalten](hilfe:dateien) | Ansichten, Kopieren, Papierkorb, Gehe zu |
-| [Vorschau und Metadaten](hilfe:vorschau-metadaten) | PDF, Video, Bewertung, Tags, Kommentar |
+| [Vorschau und Metadaten](hilfe:vorschau-metadaten) | PDF, Video, Sterne, Tags, Kommentar |
 | [Suche](hilfe:suche) | UND, ODER, NICHT, exakt, Platzhalter |
-| [Archive](hilfe:archive) | erstellen, entpacken, Archiv-Manager |
-| [Git](hilfe:git) | Symbole, Menü und Panel |
-| [Werkzeuge](hilfe:werkzeuge) | Überblick über die vier Werkzeuge |
-| [Fenster und Arbeitsbereiche](hilfe:fenster-arbeitsbereiche) | Reiter, geteilte Ansicht, speichern |
+| [Archive](hilfe:archive) | packen, entpacken, Archiv-Manager |
+| [Git](hilfe:git) | Symbole und Git-Seite |
+| [Werkzeuge](hilfe:werkzeuge) | Überblick über die Werkzeuge |
+| [Ordner synchronisieren](hilfe:synchronisation) | zwei Ordner vergleichen und abgleichen |
+| [Regeln und Stapelverarbeitung](hilfe:regeln) | viele Dateien auf einmal bearbeiten |
+| [Duplikate](hilfe:duplikate) | gleiche Dateien finden |
+| [Versionen](hilfe:versionen) | Stände einer Datei sichern und zurückholen |
+| [Massenumbenennung](hilfe:massenumbenennung) | viele Dateien umbenennen |
+| [Fenster und Arbeitsbereiche](hilfe:fenster-arbeitsbereiche) | Reiter, geteilte Ansicht, Layouts speichern |
 | [DEB-Pakete](hilfe:deb-pakete) | eigene Pakete bauen |
 | [Terminal](hilfe:terminal) | Terminal im Arbeitsbereich |
 | [Sicherheit](hilfe:sicherheit) | Prüfsummen, GPG, Rechte, ACL |
 | [Einstellungen](hilfe:einstellungen) | Seiten, Export, Layout-Editor |
-| [Diagnose](hilfe:diagnose) | Protokolle, Systeminformationen, Fehlerbericht |
+| [Diagnose](hilfe:diagnose) | Protokoll, Systeminformationen, Fehlerbericht |
 | [Tastenkürzel](hilfe:tastenkuerzel) | die wichtigsten Kürzel |
 | [Bekannte Grenzen](hilfe:grenzen) | was noch fehlt, häufige Fragen |
+| [Handy-Austausch](hilfe:handy-austausch) | Dateien zwischen PC und Handy |

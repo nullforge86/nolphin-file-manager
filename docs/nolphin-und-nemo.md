@@ -2,31 +2,33 @@
 
 # Nolphin und Nemo
 
+Nolphin übernimmt alles, was Nemo kann, und legt einiges obendrauf. Die Tabelle zeigt, wo die Unterschiede liegen.
+
 | Bereich | Nemo | Nolphin |
 | ------- | :--: | :-----: |
-| Klassische Dateiverwaltung, Tabs, Split View | ✓ | ✓ |
-| Integriertes Terminal | ✓ | ✓ (im Arbeitsbereich) |
+| Klassische Dateiverwaltung, Reiter, geteilte Ansicht | ✓ | ✓ |
+| Eingebautes Terminal | über die Erweiterung nemo-terminal | ✓ im Arbeitsbereich, mit Reitern |
 | Rechter Arbeitsbereich mit Panels | – | ✓ |
-| Archive im Panel | – | ✓ |
+| Archive im Panel, Archiv-Manager | – | ✓ |
 | DEB-Paket-Ersteller | – | ✓ |
 | Massenumbenennung mit Vorschau | – | ✓ |
-| STL-, STEP- und FCStd-Informationen | – | ✓ |
-| Git-Aktionen | – | ✓ |
+| Informationen zu STL, STEP und FCStd | – | ✓ |
+| Git-Symbole an den Dateien | – | ✓ |
+| Git-Seite mit Branches, Tags, Konflikten und GitHub | – | ✓ |
 | Prüfsummen, GPG, ACL | – | ✓ |
 | Papierkorb-Automatik | – | ✓ |
 | Gespeicherte Dateiauswahlen | – | ✓ |
-| Git-Overlays am Dateisymbol | – | ✓ |
 | PDF-, Audio- und Video-Informationen | – | ✓ |
-| Bewertung, Tags, Kommentar im Info-Panel | – | ✓ |
-| Archiv-Manager | – | ✓ |
+| Sterne, Tags und Kommentar im Info-Panel | – | ✓ |
 | Synchronisation, Regeln, Duplikate, Versionen | – | ✓ |
 | Arbeitsbereiche, bis zu vier Bereiche | – | ✓ |
 | Diagnose-Panel mit Fehlerbericht | – | ✓ |
 | Einstellungen exportieren und importieren | – | ✓ |
-| Suche mit UND, ODER, NICHT, exakt | – | ✓ |
-| GID-Projekte: README im Arbeitsbereich | – | ✓ |
+| Suche mit UND, ODER, NICHT und exakten Namen | – | ✓ |
+| GID-Projekte mit README im Arbeitsbereich | – | ✓ |
+| Handy-Austausch mit eigener App | – | ✓ |
 
-Wie du Nolphin als Standard-Dateimanager einrichtest, steht in der Anleitung [Nolphin als Nemo-Ersatz einrichten](NEMO_BRIDGE.md).
+Wie du Nolphin anstelle von Nemo als Dateimanager und für die Desktop-Symbole einrichtest, beschreibt [Nolphin als Nemo-Ersatz einrichten](NEMO_BRIDGE.md).
 
 ---
 

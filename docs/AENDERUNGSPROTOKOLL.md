@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-Format: REQUIREMENT, DATEI, ÄNDERUNG, WARUM, TEST. Stand: 5. Oktober 2026.
+Format: REQUIREMENT, DATEI, ÄNDERUNG, WARUM, TEST. Stand: 30. November 2026.
 Unter TEST steht nur, was tatsächlich ausgeführt wurde: **Meson** = automatischer Test in `test/`, **GUI** = von Hand in der laufenden Anwendung geprüft.
 
 ## Vorschau und Metadaten
@@ -224,3 +224,53 @@ Unter TEST steht nur, was tatsächlich ausgeführt wurde: **Meson** = automatisc
 - ÄNDERUNG: Der Link im QR-Code ist `nolphin://<Adresse>:<Port>/?t=<Schlüssel>&v=2&f=<Fingerabdruck>` (kein `https://`, damit kein Browser ihn öffnet; kein `e=` mehr, wegen der QR-Größe). Das Panel zeigt den QR-Code größer (320 statt 240 Bildpunkte, 6 statt 4 Bildpunkte je Feld bei Version 6) und kurze Hinweise; der falsche Satz „nicht verschlüsselt“ ist entfernt. Die App verbindet sich nur über `https` mit genau dem Zertifikat des Fingerabdrucks, verbietet Klartext, lehnt alte Links ab, fragt bei Links von außen nach und liest einen frischen Link aus der Zwischenablage. Ihr Scanner liest auch stark schräg gehaltene Codes (Ausrichtungsmuster im Bild suchen). Der Scanner von Xiaomi wird nicht mehr benutzt, weil er das Ergebnis nicht an die App zurückgibt (Text oder Browser). Die Webseite für den Browser des Handys ist entfallen; die Erstinstallation der App erfolgt von Hand. Die Doku (README, Funktionen, Schnittstelle, Analyse, Hilfe, Entwicklungsstand, Abhängigkeiten) ist an den neuen Stand angepasst; die Analyse trennt „Stand vor der Verschlüsselung“ und „Umgesetzt“.
 - WARUM: Der Schlüssel stand in jeder Anfrage unverschlüsselt im WLAN, und die App wurde unverschlüsselt ausgeliefert. Den Weg über den Xiaomi-Scanner hatte ich zuerst mit `https://` und `nolphin://` versucht; am Handy zeigte sich, dass er in beiden Fällen nichts an die App zurückgibt.
 - TEST: `meson test`: 26 von 26. `nolphin-handy/test.sh`: Link 55, Dateioperationen 60, Sortierung 22, ZIP und Umbenennen 52, Speicheranalyse 39, Papierkorb 39, Verbindung 16, echter Nolphin-Server 7, QR-Leser 181. Der alte QR-Leser scheiterte an 12 von 18 Schräglagen-Bildern, der neue besteht alle. Am echten Handy: verschlüsselt verbunden (Scanner der App), Datei geladen, Datei und Ordner gesendet, falscher Fingerabdruck und alter Link abgelehnt. Das Panel mit dem größeren QR-Code und den kurzen Hinweisen wurde am Bildschirm gesehen (QR-Code lesbar, vom Handy gelesen). **Nicht geprüft:** Scanner-Apps anderer Hersteller, Mitschnitt am Router.
+
+## Handy-Austausch über das USB-Kabel
+- REQUIREMENT: Der Austausch soll auch über ein USB-Kabelnetz (USB-Tethering) laufen, ohne neue Sitzung.
+- DATEI: `src/nolphin-phone.c`, `src/nolphin-phone-server.{c,h}`, `test/test-nolphin-phone-server.c`.
+- ÄNDERUNG: Die Adresse eines USB-Kabelnetzes steht in der Auswahl vorn, das Panel meldet „Läuft über das USB-Kabel“. Der Server hört auf allen IPv4-Adressen (`listen_all`) und bearbeitet weiter nur Anfragen aus privaten Netzen.
+- WARUM: In manchen WLANs (etwa Gast-WLANs) sehen sich Handy und PC nicht.
+- TEST: Meson „Phone exchange test“ um Fälle für das Kabelnetz und `listen_all` erweitert. Ergebnis des Laufs nicht in der Doku festgehalten.
+
+## Fortschrittsanzeige für Archiv- und Git-Vorgänge
+- REQUIREMENT: Packen, Entpacken, Prüfen, der Archiv-Manager und Git (Klonen, Pull, Push, Synchronisieren) sollen im Fenster „Dateivorgänge“ erscheinen.
+- DATEI: `libnolphin-private/nolphin-tool-progress.c` (neu), `nolphin-archive.c`, `nolphin-archive-manage.c`, `nolphin-git.c`, `nolphin-progress-info-manager.c`, `test/test-nolphin-tool-progress.c` (neu).
+- ÄNDERUNG: Pulsbalken, Pause (SIGSTOP/SIGCONT) und Abbrechen für externe Werkzeuge. Ein abgebrochenes Packen löscht das halbe Archiv. Vom Nutzer abgebrochene Vorgänge zeigen keine Fehlermeldung.
+- WARUM: Diese Vorgänge starteten externe Programme ohne Fortschrittsanzeige, das Fenster erschien nie.
+- TEST: Neuer Meson-Test „Tool progress test“. Ergebnis des Laufs nicht in der Doku festgehalten.
+
+## Ein Debian-Paket und Seitenleiste wie bei Nemo
+- REQUIREMENT: Ein einziges Paket `nolphin`, das unter Linux Mint nichts am Desktop verändert. Die Seitenleiste soll unter Mint-Y und Mint-X aussehen wie bei Nemo.
+- DATEI: `debian/*`, `utils/paket-pruefen.sh` (neu), `docs/bauen-und-installieren.md`, `src/nolphin-places-sidebar.c`.
+- ÄNDERUNG: Genau ein Paket mit Programm, Daten, Übersetzungen, Bibliothek und Typelib, ohne Entwicklerdateien. `Breaks`/`Replaces`/`Provides` für die alten Teilpakete. `debian/rules` bricht ab, wenn `libcinnamon-desktop4t64` installiert ist, `debian/check-depends` lehnt `-dev`- und Ubuntu-Cinnamon-Abhängigkeiten ab. `utils/paket-pruefen.sh` prüft ein fertiges Paket vor der Installation. Beim Paketbau laufen die Tests unter `xvfb-run`. Die Seitenleiste trägt zusätzlich die Theme-Klassen von Nemo, hat wieder 140 Pixel Mindestbreite und legt `~/Handy` nicht mehr bei jedem Aufbau an.
+- WARUM: Ein unter Ubuntu gebautes Paket hätte auf Mint die Cinnamon-Bibliothek ersetzt, und der Desktop wäre nicht mehr gestartet.
+- TEST: In der Doku kein Testlauf festgehalten.
+
+## Terminal mit Reitern
+- REQUIREMENT: Mehrere Terminals im Arbeitsbereich, sauberes Leeren.
+- DATEI: `src/nolphin-terminal.{c,h}`, `src/nolphin-workspace-panel.{c,h}`.
+- ÄNDERUNG: Menü „Terminal“ mit „Neuer Reiter“ und „Reiter schließen“. „Leeren“ (Strg+L) und „Zurücksetzen und leeren“ zeichnen den Prompt neu.
+- WARUM: Ein einzelnes Terminal reichte für parallele Arbeiten nicht, nach dem Leeren fehlte der Prompt.
+- TEST: In der Doku kein Testlauf festgehalten.
+
+## Git- und GitHub-Seite
+- REQUIREMENT: Git vollständig im Arbeitsbereich bedienen, dazu GitHub über `gh`.
+- DATEI: `src/nolphin-git-page.{c,h}` (neu), `src/nolphin-workspace-panel.c`, `src/nolphin-view.c`, `gresources/nolphin-directory-view-ui.xml`, `libnolphin-private/nolphin-git.{c,h}`.
+- ÄNDERUNG: Eigene Seite mit den Reitern Schnell, Änderungen, Verlauf, Branches, Server, Tags, Konflikte und GitHub, einer Leiste mit Fetch, Pull, Push und Status und einem gemeinsamen Ausführer mit Fortschritt, Abbruch und Rückfragen vor gefährlichen Aktionen. Ist nichts vorgemerkt, merkt der Commit alles vor, dazu „Commit + Push“. Das Git-Untermenü im Kontextmenü ist durch einen einzigen Eintrag „Git“ ersetzt, der die Seite öffnet.
+- WARUM: Das alte Panel deckte nur die Grundbefehle ab, Branches, Tags, Konflikte und GitHub fehlten.
+- TEST: In der Doku kein Testlauf festgehalten.
+
+## GID-Seite: Navigation durch verlinkte Markdown-Dateien
+- REQUIREMENT: Auf der GID-Seite soll man wie auf GitHub durch die Markdown-Dateien eines Projekts klicken können.
+- DATEI: `src/nolphin-gid.{c,h}`, `src/nolphin-markdown-view.{c,h}`, `src/nolphin-window.c`, `src/nolphin-workspace-panel.{c,h}`.
+- ÄNDERUNG: Links auf `.md`-Dateien öffnen im Panel, relativ zur geöffneten Datei. Sprunglinks scrollen zur Überschrift. Leiste mit Zurück, Vor, README des übergeordneten Ordners, Projekt-README und Brotkrumen. Ordnerlinks öffnen den Ordner, eine im Dateimanager gewählte `.md`-Datei erscheint im Panel. Grenze ist die Git-Wurzel des Projekts.
+- WARUM: Viele Projekte verteilen ihre Doku auf mehrere verlinkte Dateien.
+- TEST: In der Doku kein Testlauf festgehalten.
+
+## Dokumentation überarbeitet
+- REQUIREMENT: Die Doku soll natürlich und verständlich klingen und zum aktuellen Code passen.
+- DATEI: `README.md`, `docs/*.md`, `docs/hilfe/*.md`, `docs/meson.build` (Kommentar), `files/usr/share/nolphin/script-info.md`, `search-helpers/README.md`, `.github/ISSUE_TEMPLATE/*`.
+- ÄNDERUNG: Sprache überarbeitet, die Hilfe duzt jetzt wie die Oberfläche. Korrigiert: Git-Seite statt Git-Untermenü, Terminal-Reiter, GID-Navigation, Ausgangsordner des Handy-Austauschs ist `~/Handy` (nicht `~/Handy/Zum Handy`), gestartet wird über Datei ▸ Handy ▸ Austausch öffnen … (der Eintrag in der Seitenleiste öffnet nur den Ordner), der Server hört auf allen IPv4-Adressen, Zahl der Hilfethemen (21), veraltete „FEHLT“-Angaben in den Abhängigkeiten, kaputter Installationsbefehl dort, Grenzen des Handy-Austauschs (stand noch „nicht verschlüsselt“). Such-Helfer-README und Skript-Info auf Deutsch und mit den Namen von Nolphin statt Nemo. Issue-Vorlagen verweisen auf dieses Projekt statt auf Linux Mint.
+- WARUM: Mehrere Seiten beschrieben einen älteren Stand oder widersprachen dem Code.
+- TEST: Links und Bildpfade der Doku per Skript geprüft. Die Hilfe in der laufenden Anwendung nicht angesehen.
+
