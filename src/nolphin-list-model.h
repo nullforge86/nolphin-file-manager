@@ -156,5 +156,18 @@ gboolean            nolphin_list_model_iter_is_group_header    (NolphinListModel
                                                                 GtkTreeIter         *iter);
 gboolean            nolphin_list_model_path_is_group_header    (NolphinListModel    *model,
                                                                 GtkTreePath         *path);
+/* Collapsing a group hides its files (like in the Windows Explorer); the
+ * header row stays and still counts them. The collapsed groups of a
+ * folder are remembered until nolphin_list_model_forget_collapsed_groups()
+ * or a change of nolphin_list_model_set_group_by(). */
+gboolean            nolphin_list_model_iter_group_is_collapsed (NolphinListModel    *model,
+                                                                GtkTreeIter         *iter);
+void                nolphin_list_model_set_group_collapsed     (NolphinListModel    *model,
+                                                                GtkTreeIter         *iter,
+                                                                gboolean             collapsed);
+void                nolphin_list_model_set_all_groups_collapsed (NolphinListModel   *model,
+                                                                gboolean             collapsed);
+gboolean            nolphin_list_model_has_collapsed_groups    (NolphinListModel    *model);
+void                nolphin_list_model_forget_collapsed_groups (NolphinListModel    *model);
 
 #endif /* NOLPHIN_LIST_MODEL_H */

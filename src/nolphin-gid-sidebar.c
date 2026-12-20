@@ -17,7 +17,7 @@ enum {
 	COL_ICON,
 	COL_NAME,
 	COL_BRANCH,
-	COL_PATH,     /* NULL bei Platzhalterzeilen */
+	COL_PATH,     /* NULL bei Platzhalterzeilen und bei „Projekt hinzufügen“ */
 	COL_DIM,
 	N_COLS
 };
@@ -27,7 +27,6 @@ typedef struct {
 	GtkWidget     *tree;
 	GtkTreeStore  *store;
 	GtkWidget     *scroller;   /* enthält @tree */
-	GtkWidget     *empty_label;
 	gchar         *selected;   /* zuletzt gezeigter Ordner */
 } GidSidebar;
 
@@ -149,18 +148,58 @@ on_test_expand_row (GtkTreeView *tree, GtkTreeIter *iter, GtkTreePath *path, gpo
 	return FALSE;
 }
 
+/* „Projekt hinzufügen …“ ist die letzte Zeile der Liste und keine
+ * Schaltfläche: So zeichnet das Theme sie wie die Orte darüber, auch bei
+ * Themes mit dunkler Seitenleiste in einem hellen Fenster. */
+static gboolean
+is_add_row (GtkTreeModel *model, GtkTreeIter *iter)
+{
+	gchar *path = NULL;
+	gboolean add;
+
+	if (gtk_tree_store_iter_depth (GTK_TREE_STORE (model), iter) != 0)
+		return FALSE;
+	gtk_tree_model_get (model, iter, COL_PATH, &path, -1);
+	add = path == NULL;
+	g_free (path);
+	return add;
+}
+
 static void
 rebuild (GidSidebar *sb)
 {
 	gchar **projects = nolphin_gid_projects_get ();
+	GtkTreeIter iter;
 	guint i;
 
 	gtk_tree_store_clear (sb->store);
 	for (i = 0; projects[i] != NULL; i++)
 		add_node (sb->store, NULL, projects[i]);
-	gtk_widget_set_visible (sb->empty_label, projects[0] == NULL);
-	gtk_widget_set_visible (sb->scroller, projects[0] != NULL);
+	gtk_tree_store_append (sb->store, &iter, NULL);
+	gtk_tree_store_set (sb->store, &iter,
+			    COL_ICON, "list-add-symbolic",
+			    COL_NAME, _("Projekt hinzufügen …"),
+			    COL_BRANCH, "",
+			    COL_PATH, NULL,
+			    COL_DIM, FALSE,
+			    -1);
 	g_strfreev (projects);
+}
+
+/* Der Branch steht gedämpft hinter dem Namen: in der Textfarbe des
+ * Themes, nur halb deckend, damit er auch auf einer ausgewählten Zeile
+ * lesbar bleibt. */
+static void
+branch_cell_data_func (GtkTreeViewColumn *column, GtkCellRenderer *cell,
+		       GtkTreeModel *model, GtkTreeIter *iter, gpointer user_data)
+{
+	gchar *branch = NULL, *markup;
+
+	gtk_tree_model_get (model, iter, COL_BRANCH, &branch, -1);
+	markup = g_markup_printf_escaped ("<span fgalpha=\"60%%\">%s</span>", branch != NULL ? branch : "");
+	g_object_set (cell, "markup", markup, NULL);
+	g_free (markup);
+	g_free (branch);
 }
 
 /* Zeigt die README des Ordners im Panel und öffnet den Ordner im Dateimanager. */
@@ -186,6 +225,10 @@ on_row_activated (GtkTreeView *tree, GtkTreePath *tpath, GtkTreeViewColumn *colu
 
 	if (!gtk_tree_model_get_iter (GTK_TREE_MODEL (sb->store), &iter, tpath))
 		return;
+	if (is_add_row (GTK_TREE_MODEL (sb->store), &iter)) {
+		nolphin_gid_choose_and_add_project (sb->window);
+		return;
+	}
 	gtk_tree_model_get (GTK_TREE_MODEL (sb->store), &iter, COL_PATH, &path, -1);
 	if (path != NULL)
 		show_project (sb, path);
@@ -353,12 +396,6 @@ on_popup_menu (GtkWidget *tree, gpointer user_data)
 	return TRUE;
 }
 
-static void
-on_add_clicked (GtkButton *button, gpointer user_data)
-{
-	nolphin_gid_choose_and_add_project (((GidSidebar *) user_data)->window);
-}
-
 void
 nolphin_gid_choose_and_add_project (NolphinWindow *window)
 {
@@ -389,7 +426,7 @@ GtkWidget *
 nolphin_gid_sidebar_new (NolphinWindow *window)
 {
 	GidSidebar *sb = g_new0 (GidSidebar, 1);
-	GtkWidget *expander, *content, *add;
+	GtkWidget *expander, *content;
 
 	sb->window = window;
 
@@ -421,10 +458,9 @@ nolphin_gid_sidebar_new (NolphinWindow *window)
 		gtk_tree_view_column_add_attribute (col, r, "text", COL_NAME);
 		gtk_tree_view_column_set_expand (col, TRUE);
 		r = gtk_cell_renderer_text_new ();
-		g_object_set (r, "ellipsize", PANGO_ELLIPSIZE_END, "max-width-chars", 14,
-			      "foreground-set", TRUE, "foreground", "#888888", NULL);
+		g_object_set (r, "ellipsize", PANGO_ELLIPSIZE_END, "max-width-chars", 14, NULL);
 		gtk_tree_view_column_pack_end (col, r, FALSE);
-		gtk_tree_view_column_add_attribute (col, r, "text", COL_BRANCH);
+		gtk_tree_view_column_set_cell_data_func (col, r, branch_cell_data_func, NULL, NULL);
 		gtk_tree_view_append_column (GTK_TREE_VIEW (sb->tree), col);
 		gtk_tree_view_set_tooltip_column (GTK_TREE_VIEW (sb->tree), COL_PATH);
 	}
@@ -441,32 +477,6 @@ nolphin_gid_sidebar_new (NolphinWindow *window)
 	gtk_container_add (GTK_CONTAINER (sb->scroller), sb->tree);
 	gtk_box_pack_start (GTK_BOX (content), sb->scroller, FALSE, FALSE, 0);
 
-	sb->empty_label = gtk_label_new (_("Noch keine Projekte."));
-	gtk_widget_set_halign (sb->empty_label, GTK_ALIGN_START);
-	gtk_label_set_ellipsize (GTK_LABEL (sb->empty_label), PANGO_ELLIPSIZE_END);
-	gtk_style_context_add_class (gtk_widget_get_style_context (sb->empty_label), "dim-label");
-	gtk_box_pack_start (GTK_BOX (content), sb->empty_label, FALSE, FALSE, 0);
-
-	/* Beschriftung kürzbar, damit die Seitenleiste wie bei Nemo bis 140 px
-	 * schmal gezogen werden kann (gtk_button_set_image erlaubt das nicht). */
-	add = gtk_button_new ();
-	{
-		GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
-		GtkWidget *label = gtk_label_new (_("Projekt hinzufügen …"));
-
-		gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
-		gtk_box_pack_start (GTK_BOX (box),
-				    gtk_image_new_from_icon_name ("list-add-symbolic", GTK_ICON_SIZE_BUTTON),
-				    FALSE, FALSE, 0);
-		gtk_box_pack_start (GTK_BOX (box), label, TRUE, TRUE, 0);
-		gtk_container_add (GTK_CONTAINER (add), box);
-		gtk_widget_show_all (box);
-	}
-	gtk_widget_set_tooltip_text (add, _("Projekt hinzufügen …"));
-	gtk_button_set_relief (GTK_BUTTON (add), GTK_RELIEF_NONE);
-	gtk_widget_set_halign (add, GTK_ALIGN_FILL);
-	g_signal_connect (add, "clicked", G_CALLBACK (on_add_clicked), sb);
-	gtk_box_pack_start (GTK_BOX (content), add, FALSE, FALSE, 0);
 
 	gtk_container_add (GTK_CONTAINER (expander), content);
 	g_object_set_data_full (G_OBJECT (expander), "gid-sidebar-data", sb, gid_sidebar_free);

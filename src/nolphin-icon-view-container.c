@@ -513,6 +513,26 @@ nolphin_icon_view_container_compare_icons (NolphinIconContainer *container,
 					   (NolphinFile *)icon_b);
 }
 
+static char *
+nolphin_icon_view_container_get_icon_group (NolphinIconContainer *container,
+                                            NolphinIconData      *data)
+{
+	NolphinIconView *icon_view;
+	NolphinFileSortType group_by;
+
+	icon_view = get_icon_view (container);
+	if (icon_view == NULL || NOLPHIN_ICON_VIEW_CONTAINER (container)->sort_for_desktop) {
+		return NULL;
+	}
+
+	group_by = nolphin_icon_view_get_group_by (icon_view);
+	if (group_by == NOLPHIN_FILE_SORT_NONE) {
+		return NULL;
+	}
+
+	return nolphin_file_get_group_key (NOLPHIN_FILE (data), group_by);
+}
+
 static void
 nolphin_icon_view_container_freeze_updates (NolphinIconContainer *container)
 {
@@ -702,9 +722,15 @@ lay_down_one_column (NolphinIconContainer *container,
 #define COLUMN_GAP 4
 #define ROW_GAP 10
 
-static void
-lay_down_icons_horizontal (NolphinIconContainer *container,
+/* Lays out the icons from @icons up to (not including) @end in rows,
+ * starting at @start_y, and returns the y below the last row. Widths
+ * for labels beside icons are measured over @measure_icons, so the
+ * columns of several groups line up. */
+static double
+lay_down_icons_horizontal_range (NolphinIconContainer *container,
                GList *icons,
+               GList *end,
+               GList *measure_icons,
                double start_y)
 {
     GList *p, *line_start;
@@ -726,11 +752,12 @@ lay_down_icons_horizontal (NolphinIconContainer *container,
     int device_canvas_width;
     GtkAllocation allocation;
     gint icon_size, text_size, use_size;
+    double max_line_height = 0;
 
     g_assert (NOLPHIN_IS_ICON_CONTAINER (container));
 
-    if (icons == NULL) {
-        return;
+    if (icons == end) {
+        return start_y;
     }
 
     positions = g_array_new (FALSE, FALSE, sizeof (NolphinCanvasRects));
@@ -753,7 +780,7 @@ lay_down_icons_horizontal (NolphinIconContainer *container,
     icon_size /= ppu;
     if (container->details->label_position == NOLPHIN_ICON_LABEL_POSITION_BESIDE) {
         /* Would it be worth caching these bounds for the next loop? */
-        for (p = icons; p != NULL; p = p->next) {
+        for (p = measure_icons; p != NULL; p = p->next) {
             icon = p->data;
 
             icon_bounds = nolphin_icon_canvas_item_get_icon_rectangle (icon->item);
@@ -761,9 +788,19 @@ lay_down_icons_horizontal (NolphinIconContainer *container,
 
             text_bounds = nolphin_icon_canvas_item_get_text_rectangle (icon->item, TRUE);
             max_text_width = MAX (max_text_width, ceil (text_bounds.x1 - text_bounds.x0));
+            max_line_height = MAX (max_line_height,
+                                   MAX (ceil (icon_bounds.y1 - icon_bounds.y0),
+                                        ceil (text_bounds.y1 - text_bounds.y0)));
         }
 
         grid_width = max_icon_width + max_text_width + column_gap;
+
+        /* The compact view's small icons get rows of their own
+         * height, not of the zoom level's icon size. */
+        if (nolphin_icon_container_get_grouped (container) && max_line_height > 0) {
+            icon_size = MIN (icon_size, max_line_height);
+            row_gap = MIN (row_gap, 4);
+        }
     } else {
         num_columns = device_canvas_width / use_size;
         /* Minimum of one column */
@@ -777,7 +814,7 @@ lay_down_icons_horizontal (NolphinIconContainer *container,
     y = start_y + row_gap;
     i = 0;
 
-    for (p = icons; p != NULL; p = p->next) {
+    for (p = icons; p != end; p = p->next) {
         icon = p->data;
 
         if (container->details->fixed_text_height == -1) {
@@ -841,10 +878,108 @@ lay_down_icons_horizontal (NolphinIconContainer *container,
                 y += icon_text_gap + icon_size;
             }
 
-        lay_down_one_line (container, line_start, NULL, y, icon_size, positions, TRUE, column_gap);
+        lay_down_one_line (container, line_start, end, y, icon_size, positions, TRUE, column_gap);
+
+        if (container->details->label_position == NOLPHIN_ICON_LABEL_POSITION_BESIDE) {
+            y += row_gap + icon_size;
+        } else {
+            y += container->details->fixed_text_height + row_gap;
+        }
     }
 
     g_array_free (positions, TRUE);
+
+    return y;
+}
+
+static void
+lay_down_icons_horizontal (NolphinIconContainer *container,
+               GList *icons,
+               double start_y)
+{
+    lay_down_icons_horizontal_range (container, icons, NULL, icons, start_y);
+}
+
+/* "Gruppieren nach": a header band above each group, then the group's
+ * icons in rows. A folded group keeps only its header; its icons are
+ * hidden and parked on the header. The compact view uses rows here as
+ * well, so the groups read from top to bottom. */
+#define GROUP_HEADER_HEIGHT 30
+#define GROUP_GAP 8
+
+static void
+lay_down_icons_grouped (NolphinIconContainer *container,
+            GList *icons,
+            double start_y)
+{
+    GtkAllocation allocation;
+    double canvas_width, y, header_y;
+    char **labels;
+    guint n, i, j;
+    GList *p, *end, *q;
+
+    nolphin_icon_container_clear_group_headers (container);
+    if (icons == NULL) {
+        return;
+    }
+
+    gtk_widget_get_allocation (GTK_WIDGET (container), &allocation);
+    canvas_width = nolphin_icon_container_get_canvas_width (container, allocation);
+
+    n = g_list_length (icons);
+    labels = g_new0 (char *, n + 1);
+    for (i = 0, p = icons; p != NULL; p = p->next, i++) {
+        labels[i] = nolphin_icon_container_get_icon_group (container, p->data);
+    }
+
+    y = start_y;
+    i = 0;
+    p = icons;
+    while (p != NULL) {
+        gboolean collapsed;
+
+        j = i;
+        end = p;
+        while (end != NULL && g_strcmp0 (labels[j], labels[i]) == 0) {
+            end = end->next;
+            j++;
+        }
+
+        collapsed = nolphin_icon_container_group_is_collapsed (container, labels[i]);
+
+        y += (i == 0) ? 2 : GROUP_GAP;
+        header_y = y;
+        nolphin_icon_container_add_group_header (container, labels[i] != NULL ? labels[i] : "",
+                                                 j - i, 0, header_y,
+                                                 canvas_width, GROUP_HEADER_HEIGHT);
+        y += GROUP_HEADER_HEIGHT;
+
+        for (q = p; q != end; q = q->next) {
+            NolphinIcon *icon = q->data;
+
+            if ((gboolean) icon->is_folded != collapsed) {
+                icon->is_folded = collapsed;
+                if (collapsed) {
+                    eel_canvas_item_hide (EEL_CANVAS_ITEM (icon->item));
+                } else {
+                    eel_canvas_item_show (EEL_CANVAS_ITEM (icon->item));
+                }
+            }
+            if (collapsed) {
+                nolphin_icon_container_icon_set_position (container, icon, 0, header_y);
+            }
+        }
+
+        if (!collapsed) {
+            y = lay_down_icons_horizontal_range (container, p, end, icons, y);
+        }
+
+        p = end;
+        i = j;
+    }
+
+    g_strfreev (labels);
+    gtk_widget_queue_draw (GTK_WIDGET (container));
 }
 
 /* column-wise layout. At the moment, this only works with label-beside-icon (used by "Compact View"). */
@@ -1172,6 +1307,11 @@ lay_down_icons_vertical_desktop (NolphinIconContainer *container, GList *icons)
 static void
 nolphin_icon_view_container_lay_down_icons (NolphinIconContainer *container, GList *icons, double start_y)
 {
+    if (nolphin_icon_container_get_grouped (container)) {
+        lay_down_icons_grouped (container, icons, start_y);
+        return;
+    }
+
     switch (container->details->layout_mode)
     {
     case NOLPHIN_ICON_LAYOUT_L_R_T_B:
@@ -2097,6 +2237,7 @@ nolphin_icon_view_container_class_init (NolphinIconViewContainerClass *klass)
 	ic_class->freeze_updates = nolphin_icon_view_container_freeze_updates;
 	ic_class->unfreeze_updates = nolphin_icon_view_container_unfreeze_updates;
     ic_class->lay_down_icons = nolphin_icon_view_container_lay_down_icons;
+    ic_class->get_icon_group = nolphin_icon_view_container_get_icon_group;
     ic_class->icon_set_position = nolphin_icon_view_container_icon_set_position;
     ic_class->move_icon = nolphin_icon_view_container_move_icon;
     ic_class->update_icon = nolphin_icon_view_container_update_icon;

@@ -40,7 +40,8 @@ Voraussetzungen, Installation, Debian-Paket und Tests stehen in [Bauen und Insta
 
 * **Arbeitsbereich (F11):** Vorschau, Eigenschaften, Archive, Git, DEB-Ersteller, Massenumbenennung und die Werkzeuge weiter unten öffnen sich alle an derselben Stelle rechts neben den Dateien.
 * **Terminal (F4):** ein eigenes Fenster mit VTE-Terminal im aktuellen Ordner, auf Wunsch mit mehreren Reitern.
-* **Gruppieren nach:** In der Listenansicht teilt Ansicht ▸ Gruppieren nach die Dateien in Gruppen mit Überschrift auf, etwa Heute, Gestern, Diese Woche, Diesen Monat, Dieses Jahr und Älter. Nolphin merkt sich die Wahl pro Ordner.
+* **Registerband:** Start, Teilen, Ansicht und Werkzeuge statt voller Menüs. Abschnitte stehen als ein Knopf im Band und klappen sich an Ort und Stelle auf. Die Reiter Archiv und Git erscheinen nur, wenn sie passen. Rechts am Fensterrand öffnet eine schmale Symbolleiste die Werkzeuge des Arbeitsbereichs mit einem Klick.
+* **Gruppieren nach:** wie im Windows-Explorer, in der Listen-, Symbol- und Kompaktansicht: Heute, Gestern, Diese Woche, Letzte Woche … Älter, dazu Anfangsbuchstabe, Größe und Typ. Gruppen lassen sich einklappen und mit einem Klick auf ihren Namen auswählen. Nolphin merkt sich die Wahl pro Ordner, Downloads ist von Anfang an nach Datum gruppiert.
 * **GID-Projekte:** Lokale Projektordner stehen in der Seitenleiste. Ein Klick zeigt die `README.md` rechts an, so wie GitHub sie darstellt, mit Tabellen, Aufgabenlisten, Bildern und aufklappbaren Abschnitten. Links auf andere Markdown-Dateien im Projekt lassen sich wie auf GitHub durchklicken. Alles bleibt auf deinem Rechner.
 * **Vorschau mit Medieninfos:** Bilder, PDF (Titel, Autor, Seiten, Seitengröße), Video und Audio (Dauer, Codec, Auflösung, Bildrate, Kanäle).
 * **Metadaten:** Sterne, Tags und einen Kommentar vergibst du direkt im Info-Panel.

@@ -133,6 +133,7 @@ struct NolphinListViewDetails {
 	/* "Gruppieren nach" of the folder shown; NOLPHIN_FILE_SORT_NONE = off */
 	NolphinFileSortType group_by;
 	gboolean updating_group_by_menu;
+	char *collapsed_groups_uri;
 };
 
 struct SelectionForeachData {
@@ -434,6 +435,203 @@ static gboolean
 button_event_modifies_selection (GdkEventButton *event)
 {
 	return (event->state & (GDK_CONTROL_MASK | GDK_SHIFT_MASK)) != 0;
+}
+
+/* ---- Gruppen-Überschriften: einklappen und auswählen ---- */
+
+static gboolean
+group_header_iter_for_path (NolphinListView *view, GtkTreePath *path, GtkTreeIter *iter)
+{
+	return path != NULL &&
+	       gtk_tree_model_get_iter (GTK_TREE_MODEL (view->details->model), iter, path) &&
+	       nolphin_list_model_iter_is_group_header (view->details->model, iter);
+}
+
+static void
+toggle_group_header (NolphinListView *view, GtkTreeIter *iter)
+{
+	nolphin_list_model_set_group_collapsed (view->details->model, iter,
+						!nolphin_list_model_iter_group_is_collapsed (view->details->model, iter));
+}
+
+/* The fold arrow of a group header sits where a file shows its icon. It
+ * is a symbolic icon of the icon theme drawn by the cell renderer, so it
+ * takes the theme's text colour, also on a selected row. */
+static void
+icon_cell_data_func (GtkTreeViewColumn *column,
+		     GtkCellRenderer *cell,
+		     GtkTreeModel *model,
+		     GtkTreeIter *iter,
+		     NolphinListView *view)
+{
+	const char *icon_name;
+
+	if (!nolphin_list_model_iter_is_group_header (view->details->model, iter)) {
+		return;
+	}
+	if (!nolphin_list_model_iter_group_is_collapsed (view->details->model, iter)) {
+		icon_name = "pan-down-symbolic";
+	} else if (gtk_widget_get_direction (GTK_WIDGET (view->details->tree_view)) == GTK_TEXT_DIR_RTL) {
+		icon_name = "pan-start-symbolic";
+	} else {
+		icon_name = "pan-end-symbolic";
+	}
+	g_object_set (cell, "icon-name", icon_name, NULL);
+}
+
+/* Select every file of the group headed by @header_path, like a click
+ * on a group header in Windows Explorer. With @add (Ctrl) the files
+ * join the current selection. */
+static void
+select_group_at_path (NolphinListView *view, GtkTreePath *header_path, gboolean add)
+{
+	GtkTreeModel *model;
+	GtkTreeSelection *selection;
+	GtkTreeIter iter;
+	GtkTreePath *first, *last;
+	GList *kept, *l;
+
+	model = GTK_TREE_MODEL (view->details->model);
+	selection = gtk_tree_view_get_selection (view->details->tree_view);
+
+	/* the cursor goes to the header, so the arrow keys fold it */
+	kept = add ? gtk_tree_selection_get_selected_rows (selection, NULL) : NULL;
+	gtk_tree_view_set_cursor (view->details->tree_view, header_path, NULL, FALSE);
+	gtk_tree_selection_unselect_all (selection);
+	for (l = kept; l != NULL; l = l->next) {
+		gtk_tree_selection_select_path (selection, l->data);
+	}
+	g_list_free_full (kept, (GDestroyNotify) gtk_tree_path_free);
+
+	if (!gtk_tree_model_get_iter (model, &iter, header_path)) {
+		return;
+	}
+
+	first = last = NULL;
+	while (gtk_tree_model_iter_next (model, &iter) &&
+	       !nolphin_list_model_iter_is_group_header (view->details->model, &iter)) {
+		if (first == NULL) {
+			first = gtk_tree_model_get_path (model, &iter);
+		}
+		if (last != NULL) {
+			gtk_tree_path_free (last);
+		}
+		last = gtk_tree_model_get_path (model, &iter);
+	}
+
+	if (first != NULL) {
+		gtk_tree_selection_select_range (selection, first, last);
+		gtk_tree_path_free (first);
+		gtk_tree_path_free (last);
+	}
+}
+
+/* Is the click on the fold arrow, i.e. left of the header's text? */
+static gboolean
+click_is_on_group_arrow (NolphinListView *view, GdkEventButton *event)
+{
+	GtkTreeViewColumn *column;
+	gint cell_x, text_start, indent;
+
+	if (!gtk_tree_view_get_path_at_pos (view->details->tree_view, event->x, event->y,
+					    NULL, &column, &cell_x, NULL) ||
+	    column != view->details->file_name_column) {
+		return FALSE;
+	}
+
+	if (!gtk_tree_view_column_cell_get_position (column,
+						     GTK_CELL_RENDERER (view->details->file_name_cell),
+						     &text_start, NULL)) {
+		return FALSE;
+	}
+
+	indent = 0;
+	if (gtk_tree_view_get_show_expanders (view->details->tree_view) &&
+	    gtk_tree_view_get_expander_column (view->details->tree_view) == column) {
+		gtk_widget_style_get (GTK_WIDGET (view->details->tree_view),
+				      "expander-size", &indent, NULL);
+		indent += 4;
+	}
+
+	return cell_x < indent + text_start;
+}
+
+/* A left click on a group header: a folded group opens wherever it is
+ * clicked; on an open one the arrow folds it and the text selects its
+ * files. */
+static void
+handle_group_header_click (NolphinListView *view, GtkTreePath *path, GdkEventButton *event)
+{
+	GtkTreeIter iter;
+
+	gtk_widget_grab_focus (GTK_WIDGET (view->details->tree_view));
+
+	if (event->type != GDK_BUTTON_PRESS ||
+	    !group_header_iter_for_path (view, path, &iter)) {
+		return;
+	}
+
+	if (nolphin_list_model_iter_group_is_collapsed (view->details->model, &iter) ||
+	    click_is_on_group_arrow (view, event)) {
+		toggle_group_header (view, &iter);
+		return;
+	}
+
+	select_group_at_path (view, path, (event->state & GDK_CONTROL_MASK) != 0);
+}
+
+/* Left folds, Right unfolds, Enter and Space toggle the group whose
+ * header has the cursor. */
+static gboolean
+handle_group_header_key (NolphinListView *view, GdkEventKey *event)
+{
+	GtkTreePath *path;
+	GtkTreeIter iter;
+	gboolean collapsed, handled;
+
+	gtk_tree_view_get_cursor (view->details->tree_view, &path, NULL);
+	if (!group_header_iter_for_path (view, path, &iter)) {
+		if (path != NULL) {
+			gtk_tree_path_free (path);
+		}
+		return FALSE;
+	}
+	gtk_tree_path_free (path);
+
+	collapsed = nolphin_list_model_iter_group_is_collapsed (view->details->model, &iter);
+	handled = TRUE;
+
+	switch (event->keyval) {
+	case GDK_KEY_Left:
+	case GDK_KEY_KP_Left:
+	case GDK_KEY_minus:
+	case GDK_KEY_KP_Subtract:
+		if (collapsed) {
+			handled = FALSE;
+		} else {
+			nolphin_list_model_set_group_collapsed (view->details->model, &iter, TRUE);
+		}
+		break;
+	case GDK_KEY_Right:
+	case GDK_KEY_KP_Right:
+	case GDK_KEY_plus:
+	case GDK_KEY_KP_Add:
+		if (!collapsed) {
+			handled = FALSE;
+		} else {
+			nolphin_list_model_set_group_collapsed (view->details->model, &iter, FALSE);
+		}
+		break;
+	case GDK_KEY_Return:
+	case GDK_KEY_KP_Enter:
+	case GDK_KEY_space:
+		toggle_group_header (view, &iter);
+		break;
+	default:
+		handled = FALSE;
+	}
+
+	return handled;
 }
 
 static void
@@ -1162,8 +1360,14 @@ button_press_callback (GtkWidget *widget, GdkEventButton *event, gpointer callba
 	have_path = gtk_tree_view_get_path_at_pos (tree_view, event->x, event->y,
 						   &path, NULL, NULL, NULL);
 	if (have_path && nolphin_list_model_path_is_group_header (view->details->model, path)) {
-		/* A group header is a label, not a file: clicking it acts
-		 * like clicking blank space (deselect, background menu). */
+		if (event->button == 1) {
+			handle_group_header_click (view, path, event);
+			gtk_tree_path_free (path);
+			return GDK_EVENT_STOP;
+		}
+
+		/* Otherwise a group header acts like blank space
+		 * (deselect, background menu). */
 		gtk_tree_path_free (path);
 		path = NULL;
 		have_path = FALSE;
@@ -1516,6 +1720,11 @@ key_press_callback (GtkWidget *widget, GdkEventKey *event, gpointer callback_dat
             return GDK_EVENT_STOP;
         }
     }
+
+	if ((event->state & (GDK_CONTROL_MASK | GDK_SHIFT_MASK | GDK_MOD1_MASK)) == 0 &&
+	    handle_group_header_key (NOLPHIN_LIST_VIEW (view), event)) {
+		return GDK_EVENT_STOP;
+	}
 
 	switch (event->keyval) {
 	case GDK_KEY_F10:
@@ -2787,6 +2996,9 @@ create_and_set_up_tree_view (NolphinListView *view)
 							     cell,
 							     "surface", NOLPHIN_LIST_MODEL_SMALLEST_ICON_COLUMN,
 							     NULL);
+			gtk_tree_view_column_set_cell_data_func (view->details->file_name_column, cell,
+								 (GtkTreeCellDataFunc) icon_cell_data_func,
+								 view, NULL);
 
 			cell = gtk_cell_renderer_text_new ();
 			view->details->file_name_cell = (GtkCellRendererText *)cell;
@@ -3169,6 +3381,18 @@ nolphin_list_view_begin_loading (NolphinView *view)
 	list_view = NOLPHIN_LIST_VIEW (view);
 
 	set_sort_order_from_metadata_and_preferences (list_view);
+	{
+		/* folded groups are kept while reloading the same folder */
+		char *uri = nolphin_view_get_uri (view);
+
+		if (g_strcmp0 (uri, list_view->details->collapsed_groups_uri) != 0) {
+			nolphin_list_model_forget_collapsed_groups (list_view->details->model);
+			g_free (list_view->details->collapsed_groups_uri);
+			list_view->details->collapsed_groups_uri = uri;
+		} else {
+			g_free (uri);
+		}
+	}
 	set_group_by_from_metadata (list_view);
 	set_zoom_level_from_metadata_and_preferences (list_view);
 	set_columns_settings_from_metadata_and_preferences (list_view);
@@ -3646,9 +3870,10 @@ nolphin_list_view_remove_file (NolphinView *view, NolphinFile *file, NolphinDire
 		if (row_reference) {
 			gtk_tree_row_reference_free (row_reference);
 		}
+	} else {
+		/* not shown: it may sit in a folded group */
+		nolphin_list_model_remove_file (list_view->details->model, file, directory);
 	}
-
-
 }
 
 static void
@@ -3726,51 +3951,6 @@ nolphin_list_view_select_all (NolphinView *view)
 
 /* ---- Gruppieren nach ---- */
 
-#define GROUP_BY_NONE_STRING "none"
-
-static const struct {
-	NolphinFileSortType group_by;
-	const char *metadata_value;
-} group_by_metadata_values[] = {
-	{ NOLPHIN_FILE_SORT_NONE, GROUP_BY_NONE_STRING },
-	{ NOLPHIN_FILE_SORT_BY_MTIME, "date_modified" },
-	{ NOLPHIN_FILE_SORT_BY_DISPLAY_NAME, "name" },
-	{ NOLPHIN_FILE_SORT_BY_SIZE, "size" },
-	{ NOLPHIN_FILE_SORT_BY_TYPE, "type" },
-};
-
-static const char *
-group_by_to_metadata_value (NolphinFileSortType group_by)
-{
-	guint i;
-
-	for (i = 0; i < G_N_ELEMENTS (group_by_metadata_values); i++) {
-		if (group_by_metadata_values[i].group_by == group_by) {
-			return group_by_metadata_values[i].metadata_value;
-		}
-	}
-
-	return GROUP_BY_NONE_STRING;
-}
-
-static NolphinFileSortType
-group_by_from_metadata_value (const char *value)
-{
-	guint i;
-
-	if (value == NULL) {
-		return NOLPHIN_FILE_SORT_NONE;
-	}
-
-	for (i = 0; i < G_N_ELEMENTS (group_by_metadata_values); i++) {
-		if (strcmp (group_by_metadata_values[i].metadata_value, value) == 0) {
-			return group_by_metadata_values[i].group_by;
-		}
-	}
-
-	return NOLPHIN_FILE_SORT_NONE;
-}
-
 /* Per-folder metadata is used unless the user turned it off (then the
  * choice stays with this view while browsing) or this is a search. */
 static gboolean
@@ -3787,10 +3967,17 @@ group_by_uses_folder_metadata (NolphinListView *list_view)
 	return file != NULL && !nolphin_file_is_in_search (file);
 }
 
+static const char *
+group_by_folder_default (NolphinListView *list_view)
+{
+	return nolphin_file_get_default_group_by (nolphin_view_get_directory_as_file (NOLPHIN_VIEW (list_view)));
+}
+
 static void
 update_group_by_menu (NolphinListView *list_view)
 {
 	GtkAction *action;
+	gboolean grouped;
 
 	if (list_view->details->list_action_group == NULL) {
 		return;
@@ -3804,6 +3991,12 @@ update_group_by_menu (NolphinListView *list_view)
 	list_view->details->updating_group_by_menu = TRUE;
 	gtk_radio_action_set_current_value (GTK_RADIO_ACTION (action), list_view->details->group_by);
 	list_view->details->updating_group_by_menu = FALSE;
+
+	grouped = list_view->details->group_by != NOLPHIN_FILE_SORT_NONE;
+	gtk_action_set_sensitive (gtk_action_group_get_action (list_view->details->list_action_group,
+							       "Collapse All Groups"), grouped);
+	gtk_action_set_sensitive (gtk_action_group_get_action (list_view->details->list_action_group,
+							       "Expand All Groups"), grouped);
 }
 
 static void
@@ -3816,8 +4009,8 @@ set_group_by (NolphinListView *list_view, NolphinFileSortType group_by, gboolean
 	if (save && group_by_uses_folder_metadata (list_view)) {
 		nolphin_file_set_metadata (nolphin_view_get_directory_as_file (NOLPHIN_VIEW (list_view)),
 					   NOLPHIN_METADATA_KEY_LIST_VIEW_GROUP_BY,
-					   GROUP_BY_NONE_STRING,
-					   group_by_to_metadata_value (group_by));
+					   group_by_folder_default (list_view),
+					   nolphin_file_group_by_to_metadata_value (group_by));
 	}
 }
 
@@ -3835,8 +4028,8 @@ set_group_by_from_metadata (NolphinListView *list_view)
 
 	value = nolphin_file_get_metadata (nolphin_view_get_directory_as_file (NOLPHIN_VIEW (list_view)),
 					   NOLPHIN_METADATA_KEY_LIST_VIEW_GROUP_BY,
-					   GROUP_BY_NONE_STRING);
-	group_by = group_by_from_metadata_value (value);
+					   group_by_folder_default (list_view));
+	group_by = nolphin_file_group_by_from_metadata_value (value);
 	g_free (value);
 
 	set_group_by (list_view, group_by, FALSE);
@@ -3861,8 +4054,26 @@ action_group_by_callback (GtkAction       *action,
 	set_group_by (list_view, group_by, TRUE);
 }
 
+static void
+action_collapse_all_groups_callback (GtkAction *action, NolphinListView *list_view)
+{
+	nolphin_list_model_set_all_groups_collapsed (list_view->details->model, TRUE);
+}
+
+static void
+action_expand_all_groups_callback (GtkAction *action, NolphinListView *list_view)
+{
+	nolphin_list_model_set_all_groups_collapsed (list_view->details->model, FALSE);
+}
+
 static const GtkActionEntry list_view_entries[] = {
   /* name, stock id, label */  { "Group By", NULL, N_("_Gruppieren nach") },
+  { "Collapse All Groups", NULL, N_("Alle Gruppen _einklappen"), NULL,
+    N_("Nur die Gruppen-Überschriften zeigen"),
+    G_CALLBACK (action_collapse_all_groups_callback) },
+  { "Expand All Groups", NULL, N_("Alle Gruppen a_usklappen"), NULL,
+    N_("Alle Dateien wieder zeigen"),
+    G_CALLBACK (action_expand_all_groups_callback) },
 };
 
 static const GtkRadioActionEntry group_by_radio_entries[] = {
@@ -3872,7 +4083,7 @@ static const GtkRadioActionEntry group_by_radio_entries[] = {
     NOLPHIN_FILE_SORT_NONE },
   { "Group By Modification Date", NULL,
     N_("Nach Änderungs_datum"), NULL,
-    N_("Dateien in Heute, Gestern, Diese Woche, Diesen Monat, Dieses Jahr und Älter aufteilen"),
+    N_("Dateien in Heute, Gestern, Diese Woche, Letzte Woche, Diesen Monat und älter aufteilen"),
     NOLPHIN_FILE_SORT_BY_MTIME },
   { "Group By Name", NULL,
     N_("Nach _Anfangsbuchstabe"), NULL,
@@ -3880,7 +4091,7 @@ static const GtkRadioActionEntry group_by_radio_entries[] = {
     NOLPHIN_FILE_SORT_BY_DISPLAY_NAME },
   { "Group By Size", NULL,
     N_("Nach _Größe"), NULL,
-    N_("Dateien in winzig, klein, mittel und groß aufteilen"),
+    N_("Dateien von „Sehr klein“ bis „Riesig“ aufteilen"),
     NOLPHIN_FILE_SORT_BY_SIZE },
   { "Group By Type", NULL,
     N_("Nach _Typ"), NULL,
@@ -4431,6 +4642,7 @@ nolphin_list_view_finalize (GObject *object)
 
 	g_free (list_view->details->original_name);
 	list_view->details->original_name = NULL;
+	g_free (list_view->details->collapsed_groups_uri);
 
 	if (list_view->details->double_click_path[0]) {
 		gtk_tree_path_free (list_view->details->double_click_path[0]);

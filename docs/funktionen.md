@@ -6,16 +6,31 @@
 
 Das meiste hier kommt aus Nemo: Reiter, geteilte Ansicht (F3), Symbol-, Listen- und Kompaktansicht, Kopieren und Verschieben mit Pause und Abbruch, Rückgängig und Wiederholen, Papierkorb, Ziehen und Ablegen, Zugriffsrechte und Netzwerkzugriff über GVfs (SMB, NFS, HTTP, HTTPS). Archiv- und Git-Vorgänge erscheinen im selben Fortschrittsfenster wie Kopiervorgänge.
 
-**Gruppieren nach.** In der Listenansicht teilt **Ansicht ▸ Gruppieren nach** (auch im Rechtsklick-Menü auf freier Fläche) die Dateien in Gruppen mit fetter Überschrift und Anzahl auf:
+**Gruppieren nach.** Im Band unter **Ansicht ▸ Gruppieren** (auch Ansicht ▸ Gruppieren nach in der Menüleiste und im Rechtsklick-Menü auf freier Fläche) teilt Nolphin die Dateien in Gruppen mit fetter Überschrift und Anzahl auf, in der Listen-, Symbol- und Kompaktansicht. Die Einteilung folgt dem Windows-Explorer:
 
 | Gruppieren nach | Gruppen |
 | --------------- | ------- |
-| Änderungsdatum | Heute, Gestern, Diese Woche (letzte 7 Tage), Diesen Monat, Dieses Jahr, Älter |
+| Änderungsdatum | Heute, Gestern, Diese Woche, Letzte Woche, Diesen Monat, Letzten Monat, Dieses Jahr, Letztes Jahr, Älter |
 | Anfangsbuchstabe | A bis Z, 0-9, # für alles andere |
-| Größe | Ordner, Winzig (unter 100 KB), Klein (unter 10 MB), Mittel (unter 1 GB), Groß |
+| Größe | Ordner, Leer, Sehr klein (unter 16 KB), Klein (bis 1 MB), Mittel (bis 128 MB), Groß (bis 1 GB), Sehr groß (bis 4 GB), Riesig |
 | Typ | Ordner, danach je Dateityp |
 
-Innerhalb einer Gruppe gilt die normale Sortierung der Spalten. Die Wahl gilt pro Ordner und bleibt gespeichert, „Ansicht auf Vorgaben zurücksetzen“ schaltet sie wieder aus. Neue, gelöschte und geänderte Dateien landen sofort in der richtigen Gruppe. Die Überschriften lassen sich nicht auswählen. In der Symbol- und Kompaktansicht gibt es das Gruppieren noch nicht.
+Der Pfeil vor einer Überschrift klappt die Gruppe ein und aus, ein Klick auf ihren Namen wählt alle ihre Dateien aus (mit Strg zusätzlich zur Auswahl). In der Listenansicht klappen Links und Rechts die markierte Gruppe ein und aus. „Alle Gruppen einklappen/ausklappen“ stehen im selben Menü. Innerhalb einer Gruppe gilt die normale Sortierung. Die Wahl gilt pro Ordner und bleibt gespeichert, der Ordner Downloads ist von Anfang an nach Datum gruppiert. „Ansicht auf Vorgaben zurücksetzen“ schaltet sie wieder aus. Neue, gelöschte und geänderte Dateien landen sofort in der richtigen Gruppe, auch in eingeklappten Gruppen.
+
+## Registerband
+
+Statt langer Menüs liegen die Befehle in einem **Registerband** mit vier Reitern direkt unter der Titelleiste. Titelleiste und Fensterknöpfe zeichnet die Fensterverwaltung (Muffin) wie bei jedem anderen Fenster, also nach dem Theme und der Knopfanordnung aus den Systemeinstellungen. Reiterzeile, Band und Pfadleiste haben die Farbe der Werkzeugleiste des Themes. Alle Farben im Band sind benannte Farben des Themes, Symbole kommen aus dem Symbolthema (zuerst Mints XApp-Symbole, wie im übrigen Nolphin). Wer das Theme wechselt, sieht das Band sofort im neuen Aussehen.
+
+| Reiter | Inhalt |
+| ------ | ------ |
+| Start | Abschnitte Zwischenablage, Organisieren, Neu, Öffnen, Auswählen |
+| Teilen | An Handy, Handy-Austausch, Komprimieren, Mit Server verbinden, Netzwerk |
+| Ansicht | Abschnitte Bereiche und Layout, Sortieren ▾, Gruppieren ▾, Abschnitte Größe und Anzeigen |
+| Werkzeuge | Abschnitte Projekte, Ordner, Mehrere Dateien, System |
+| Archiv | erscheint nur, wenn ein Archiv ausgewählt ist: Entpacken, Inhalt ansehen, Testen, Prüfsumme |
+| Git | erscheint nur in einem Git-Repository: Status, Änderungen, Commit, Verlauf, Holen, Hochladen |
+
+Ein **Abschnitt** steht im Band als ein Knopf. Ein Klick darauf zeigt seine Befehle an derselben Stelle, mit „‹ Zurück“ und dem Namen des Abschnitts davor, ein Klick auf den schon gewählten Reiter führt ebenfalls zurück. Was gerade nicht geht, ist ausgegraut statt zu verschwinden. Ein Doppelklick auf einen Reiter oder der Pfeil rechts klappt das Band auf die Reiterzeile ein. **☰ Menü** enthält das Seltene (neues Fenster, neuer Reiter, Arbeitsbereiche, Lesezeichen, Einstellungen, Hilfe, Schließen) und rechts die zuletzt besuchten Orte. Die alte Menüleiste ist ausgeblendet. **Alt** zeigt sie kurz, Ansicht ▸ Anzeigen ▸ Menüleiste blendet sie dauerhaft ein.
 
 ## Archive
 
@@ -115,7 +130,7 @@ Der Austausch läuft **nur verschlüsselt** und braucht die Handy-App [Nolphin H
 
 **Projektliste.** Der Bereich „GID-Projekte“ sitzt in der Seitenleiste unter den Orten oder dem Ordnerbaum. Ein- und ausblenden lässt er sich über Ansicht ▸ Seitenleiste ▸ „GID-Projekte anzeigen“. Jedes Projekt ist ein lokaler Ordner. Bei Git-Repositories steht der aktuelle Branch daneben, den Nolphin direkt aus `.git/HEAD` liest, ohne `git` aufzurufen.
 
-**Hinzufügen und Entfernen.** Neue Projekte kommen über „Projekt hinzufügen …“ in der Seitenleiste, über Gehe zu ▸ GID-Projekte oder über „Als GID-Projekt hinzufügen“ im Kontextmenü eines Ordners dazu. Entfernen nimmt nur den Eintrag aus der Liste, Dateien werden nie gelöscht. Gibt es einen Ordner nicht mehr, wird er markiert und bleibt stehen.
+**Hinzufügen und Entfernen.** Neue Projekte kommen über die letzte Zeile „Projekt hinzufügen …“ in der Seitenleiste, über Gehe zu ▸ GID-Projekte oder über „Als GID-Projekt hinzufügen“ im Kontextmenü eines Ordners dazu. Entfernen nimmt nur den Eintrag aus der Liste, Dateien werden nie gelöscht. Gibt es einen Ordner nicht mehr, wird er markiert und bleibt stehen.
 
 **README im Arbeitsbereich.** Ein Klick auf ein Projekt zeigt seine `README.md` (oder `README.markdown`) als fertig gesetzten Text, den du markieren und kopieren kannst. Fehlt die README, steht dort ein klarer Hinweis.
 

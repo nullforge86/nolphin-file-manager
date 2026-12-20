@@ -80,6 +80,7 @@ nolphinCommon_sources = [
   'nolphin-window-bookmarks.c',
   'nolphin-window-manage-views.c',
   'nolphin-window-menus.c',
+  'nolphin-ribbon.c',
   'nolphin-window-pane.c',
   'nolphin-terminal.c',
   'nolphin-preview.c',

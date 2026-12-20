@@ -16,6 +16,18 @@ Solange du nichts anderes öffnest, zeigt der Arbeitsbereich die **Vorschau** de
 
 > **Tipp:** **F11** blendet den Arbeitsbereich ein und aus, **F4** öffnet das Terminal in einem eigenen Fenster im aktuellen Ordner.
 
+## Das Registerband
+
+Oben im Fenster, unter der Titelleiste, liegt das **Registerband** mit den Reitern **Start**, **Teilen**, **Ansicht** und **Werkzeuge**. Titelleiste, Fensterknöpfe, Farben und Symbole übernimmt Nolphin aus deinem Theme in den Systemeinstellungen.
+
+- Ein Abschnitt wie **Zwischenablage** steht als ein Knopf im Band. Ein Klick darauf zeigt seine Befehle, **‹ Zurück** bringt dich wieder zur Übersicht.
+- Die Reiter **Archiv** und **Git** erscheinen nur, wenn du ein Archiv ausgewählt hast oder in einem Git-Repository bist.
+- Was gerade nicht geht, ist ausgegraut, aber immer an derselben Stelle.
+- **☰ Menü** links enthält das Seltene und die zuletzt besuchten Orte.
+- Die klassische Menüleiste zeigt **Alt** kurz an. Wenn die Hilfe einen Menüpfad wie „Datei ▸ Handy“ nennt, findest du ihn dort.
+
+Am **rechten Fensterrand** steht eine schmale Symbolleiste: Vorschau, Eigenschaften, Komprimieren, Handy, Git und hinter **⋮** die weiteren Werkzeuge. Ein Klick öffnet das Werkzeug im Arbeitsbereich, ein zweiter Klick auf dasselbe Symbol schließt ihn wieder.
+
 ## Was Nolphin zusätzlich kann
 
 - **Vorschau und Metadaten:** PDF, Audio, Video, CAD, dazu Sterne, Tags und Kommentar für jede Datei

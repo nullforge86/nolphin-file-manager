@@ -32,6 +32,7 @@
 #include "nolphin-application.h"
 #include "nolphin-diagnostics.h"
 #include "nolphin-tools.h"
+#include "nolphin-connect-server-dialog.h"
 #include "nolphin-gid.h"
 #include "nolphin-phone.h"
 #include "nolphin-terminal.h"
@@ -104,6 +105,9 @@ build_back_to_preview_button (NolphinWindow *window)
 
 	return button;
 }
+
+static void workspace_panel_show_page (GtkWidget *workspace_panel, NolphinWindow *window, const gchar *page_name);
+static GtkWidget *build_connect_server_tab (NolphinWindow *window);
 
 /* --- Eigenschaften -------------------------------------------------------
  * Eigenes Panel (nolphin-properties-panel.c) im Layout der Vorschau, statt
@@ -4632,6 +4636,7 @@ nolphin_workspace_panel_new (NolphinWindow *window, GtkWidget *preview_widget, G
 	add_stack_page (GTK_STACK (stack), nolphin_rules_page_new (window), "rules");
 	add_stack_page (GTK_STACK (stack), nolphin_gid_page_new (window), "gid");
 	add_stack_page (GTK_STACK (stack), nolphin_phone_page_new (window), "phone");
+	add_stack_page (GTK_STACK (stack), build_connect_server_tab (window), "connect-server");
 
 	/* Das Terminal bekommt ein eigenes Fenster (siehe oben), das erst
 	 * mit F4/Menü erscheint. */
@@ -4641,6 +4646,75 @@ nolphin_workspace_panel_new (NolphinWindow *window, GtkWidget *preview_widget, G
 	gtk_stack_set_visible_child_name (GTK_STACK (stack), "preview");
 
 	return stack;
+}
+
+
+/* --- Mit Server verbinden ------------------------------------------------
+ * Früher ein eigener Dialog (von Nemo übernommen); jetzt eine Seite im
+ * Arbeitsbereich wie die anderen Werkzeuge. Das Formular selbst steckt in
+ * nolphin-connect-server-dialog.c. */
+
+static void
+on_connect_server_finished (GtkWidget *form, NolphinWindow *window)
+{
+	GtkWidget *panel = nolphin_window_get_workspace_panel (window);
+
+	if (panel != NULL &&
+	    g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (panel)), "connect-server") == 0) {
+		gtk_stack_set_visible_child_name (GTK_STACK (panel), "preview");
+	}
+}
+
+static GtkWidget *
+build_connect_server_tab (NolphinWindow *window)
+{
+	GtkWidget *outer, *intro, *form, *scroller;
+
+	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_back_button_new (window), FALSE, FALSE, 0);
+	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_heading_new (_("Mit Server verbinden")), FALSE, FALSE, 0);
+
+	intro = gtk_label_new (_("Öffnet einen Ordner auf einem anderen Rechner (SFTP, FTP, Windows-Freigabe, WebDAV, NFS) "
+				 "hier im Fenster. Der Server erscheint danach links unter „Netzwerk“."));
+	gtk_label_set_line_wrap (GTK_LABEL (intro), TRUE);
+	gtk_label_set_xalign (GTK_LABEL (intro), 0.0);
+	gtk_style_context_add_class (gtk_widget_get_style_context (intro), "dim-label");
+	gtk_box_pack_start (GTK_BOX (outer), intro, FALSE, FALSE, 0);
+
+	form = nolphin_connect_server_dialog_new (window);
+	g_signal_connect (form, "finished", G_CALLBACK (on_connect_server_finished), window);
+	gtk_box_pack_start (GTK_BOX (outer), form, FALSE, FALSE, 0);
+
+	scroller = gtk_scrolled_window_new (NULL, NULL);
+	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_container_add (GTK_CONTAINER (scroller), outer);
+	g_object_set_data (G_OBJECT (scroller), "connect-server-form", form);
+
+	/* Das Formular blendet Felder je nach Server-Typ selbst ein und aus;
+	 * gtk_widget_show_all() beim Einhängen der Seite darf das nicht
+	 * überstimmen. */
+	gtk_widget_set_no_show_all (form, TRUE);
+	gtk_widget_show (form);
+	gtk_widget_show_all (outer);
+
+	return scroller;
+}
+
+/* Zeigt "Mit Server verbinden" im Arbeitsbereich. */
+void
+nolphin_workspace_panel_show_connect_server (GtkWidget *workspace_panel, NolphinWindow *window)
+{
+	GtkWidget *page;
+
+	g_return_if_fail (GTK_IS_STACK (workspace_panel));
+
+	workspace_panel_show_page (workspace_panel, window, "connect-server");
+
+	page = gtk_stack_get_child_by_name (GTK_STACK (workspace_panel), "connect-server");
+	if (page != NULL) {
+		nolphin_connect_server_dialog_focus (g_object_get_data (G_OBJECT (page), "connect-server-form"));
+	}
 }
 
 static void

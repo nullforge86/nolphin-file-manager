@@ -113,7 +113,7 @@ nolphin_connect_server_dialog_display_location_async (NolphinConnectServerDialog
 int
 main (int argc, char *argv[])
 {
-	GtkWidget *dialog;
+	GtkWidget *dialog, *window;
 	GOptionContext *context;
 	GError *error;
 	const GOptionEntry options[] = {
@@ -146,12 +146,24 @@ main (int argc, char *argv[])
 
 	gtk_window_set_default_icon_name (NOLPHIN_ICON_FOLDER);
 
-	dialog = nolphin_connect_server_dialog_new (NULL);
+	/* Das Formular ist kein Fenster mehr (in Nolphin sitzt es im
+	 * Arbeitsbereich); hier bekommt es ein eigenes. */
+	window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+	gtk_window_set_title (GTK_WINDOW (window), _("Mit Server verbinden"));
+	gtk_window_set_resizable (GTK_WINDOW (window), FALSE);
+	gtk_container_set_border_width (GTK_CONTAINER (window), 12);
 
-	g_signal_connect (dialog, "destroy",
+	dialog = nolphin_connect_server_dialog_new (NULL);
+	gtk_container_add (GTK_CONTAINER (window), dialog);
+
+	/* "Abbrechen" oder fertig verbunden: Programm beenden */
+	g_signal_connect_swapped (dialog, "finished",
+				  G_CALLBACK (gtk_widget_destroy), window);
+	g_signal_connect (window, "destroy",
 			  G_CALLBACK (main_dialog_destroyed), NULL);
 
 	gtk_widget_show (dialog);
+	gtk_widget_show (window);
 
 	gtk_main ();
 

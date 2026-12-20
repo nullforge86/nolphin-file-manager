@@ -2970,6 +2970,46 @@ static const gchar *git_page_css =
 	".nolphin-git-page notebook > header > tabs > tab { padding: 3px 8px; min-height: 0; }"
 	".nolphin-git-page expander title { padding: 2px 0; }";
 
+/* The output's colours are the theme's named colours for success, error
+ * and warning, and its link colour for diff hunks: nothing is fixed.
+ * Without such a colour in the theme the text keeps its normal colour. */
+static void
+set_log_tag_color (GtkTextBuffer *buffer, const char *name, gboolean found, const GdkRGBA *color)
+{
+	GtkTextTag *tag = gtk_text_tag_table_lookup (gtk_text_buffer_get_tag_table (buffer), name);
+
+	if (tag == NULL)
+		return;
+	if (found)
+		g_object_set (tag, "foreground-rgba", color, NULL);
+	else
+		g_object_set (tag, "foreground-set", FALSE, NULL);
+}
+
+static void
+log_view_style_updated (GtkWidget *view, gpointer user_data)
+{
+	GtkTextBuffer *buffer = gtk_text_view_get_buffer (GTK_TEXT_VIEW (view));
+	GtkStyleContext *context = gtk_widget_get_style_context (view);
+	GdkRGBA success, error, warning, link;
+	gboolean has_success, has_error, has_warning;
+
+	has_success = gtk_style_context_lookup_color (context, "success_color", &success);
+	has_error = gtk_style_context_lookup_color (context, "error_color", &error);
+	has_warning = gtk_style_context_lookup_color (context, "warning_color", &warning);
+	gtk_style_context_save (context);
+	gtk_style_context_set_state (context, GTK_STATE_FLAG_LINK);
+	gtk_style_context_get_color (context, GTK_STATE_FLAG_LINK, &link);
+	gtk_style_context_restore (context);
+
+	set_log_tag_color (buffer, "ok", has_success, &success);
+	set_log_tag_color (buffer, "add", has_success, &success);
+	set_log_tag_color (buffer, "err", has_error, &error);
+	set_log_tag_color (buffer, "del", has_error, &error);
+	set_log_tag_color (buffer, "hint", has_warning, &warning);
+	set_log_tag_color (buffer, "hunk", TRUE, &link);
+}
+
 GtkWidget *
 nolphin_git_page_new (NolphinWindow *window, GtkWidget *quick_tab, GtkWidget *back_button)
 {
@@ -3034,12 +3074,14 @@ nolphin_git_page_new (NolphinWindow *window, GtkWidget *quick_tab, GtkWidget *ba
 	gtk_text_buffer_get_end_iter (p->log, &end);
 	p->line_mark = gtk_text_buffer_create_mark (p->log, NULL, &end, TRUE);
 	gtk_text_buffer_create_tag (p->log, "cmd", "weight", PANGO_WEIGHT_BOLD, NULL);
-	gtk_text_buffer_create_tag (p->log, "ok", "foreground", "#3fa65b", NULL);
-	gtk_text_buffer_create_tag (p->log, "err", "foreground", "#e5534b", NULL);
-	gtk_text_buffer_create_tag (p->log, "hint", "foreground", "#d29922", "style", PANGO_STYLE_ITALIC, NULL);
-	gtk_text_buffer_create_tag (p->log, "add", "foreground", "#3fa65b", NULL);
-	gtk_text_buffer_create_tag (p->log, "del", "foreground", "#e5534b", NULL);
-	gtk_text_buffer_create_tag (p->log, "hunk", "foreground", "#58a6ff", NULL);
+	gtk_text_buffer_create_tag (p->log, "ok", NULL);
+	gtk_text_buffer_create_tag (p->log, "err", NULL);
+	gtk_text_buffer_create_tag (p->log, "hint", "style", PANGO_STYLE_ITALIC, NULL);
+	gtk_text_buffer_create_tag (p->log, "add", NULL);
+	gtk_text_buffer_create_tag (p->log, "del", NULL);
+	gtk_text_buffer_create_tag (p->log, "hunk", NULL);
+	g_signal_connect (p->log_view, "style-updated", G_CALLBACK (log_view_style_updated), NULL);
+	log_view_style_updated (p->log_view, NULL);
 
 	p->notebook = gtk_notebook_new ();
 	gtk_notebook_set_scrollable (GTK_NOTEBOOK (p->notebook), TRUE);

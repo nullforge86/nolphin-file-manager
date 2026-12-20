@@ -4,7 +4,9 @@
 
 ```text
 ┌──────────────────────────────────────────────────────────────────┐
-│ Menü / Werkzeugleiste / Adresse                                  │
+│ Titelleiste des Systems                                 – + ×    │
+│ ☰ Menü  Start Teilen Ansicht Werkzeuge                           │
+│ Registerband / Adresse                                           │
 ├──────────────┬──────────────────────────┬────────────────────────┤
 │ Seitenleiste │ Hauptansicht             │ Arbeitsbereich         │
 │ Orte         │ Dateien und Ordner       │   Vorschau (Ruhelage)  │
@@ -26,7 +28,7 @@
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-Der Arbeitsbereich ist ein fester Platz rechts neben der Dateiansicht. Jedes Werkzeug öffnet sich dort, keines bringt ein eigenes Fenster mit. Wenn du ein Panel schließt, kehrt der Bereich zur Vorschau zurück. Die einzige Ausnahme ist das Terminal (F4): Es hat ein eigenes Fenster, damit der Arbeitsbereich daneben frei bleibt (siehe [Funktionen im Detail](funktionen.md#terminal)).
+Der Arbeitsbereich ist ein fester Platz rechts neben der Dateiansicht. Jedes Werkzeug öffnet sich dort, keines bringt ein eigenes Fenster mit, auch „Mit Server verbinden“ nicht mehr. Ganz rechts am Fensterrand steht eine schmale Symbolleiste mit Vorschau, Eigenschaften, Komprimieren, Handy und Git, die selteneren Werkzeuge liegen hinter ⋮. Ein Klick öffnet das Werkzeug, ein zweiter Klick auf dasselbe Symbol schließt den Arbeitsbereich. Das Handy-Symbol öffnet nur die Seite, der Austausch startet erst mit „Starten“. Wenn du ein Panel schließt, kehrt der Bereich zur Vorschau zurück. Die einzige Ausnahme ist das Terminal (F4): Es hat ein eigenes Fenster, damit der Arbeitsbereich daneben frei bleibt (siehe [Funktionen im Detail](funktionen.md#terminal)).
 
 | Panel | So öffnest du es | Was es zeigt |
 | ----- | ---------------- | ------------ |

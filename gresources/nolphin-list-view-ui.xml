@@ -9,6 +9,9 @@
 				<menuitem name="Group By Name" action="Group By Name"/>
 				<menuitem name="Group By Size" action="Group By Size"/>
 				<menuitem name="Group By Type" action="Group By Type"/>
+				<separator name="Group By fold separator"/>
+				<menuitem name="Collapse All Groups" action="Collapse All Groups"/>
+				<menuitem name="Expand All Groups" action="Expand All Groups"/>
 			</menu>
 		</placeholder>
 	</menu>
@@ -23,6 +26,9 @@
 				<menuitem name="Group By Name" action="Group By Name"/>
 				<menuitem name="Group By Size" action="Group By Size"/>
 				<menuitem name="Group By Type" action="Group By Type"/>
+				<separator name="Group By fold separator"/>
+				<menuitem name="Collapse All Groups" action="Collapse All Groups"/>
+				<menuitem name="Expand All Groups" action="Expand All Groups"/>
 			</menu>
 		</placeholder>
 	</placeholder>

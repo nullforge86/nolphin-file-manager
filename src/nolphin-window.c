@@ -47,6 +47,7 @@
 #include "nolphin-window-manage-views.h"
 #include "nolphin-window-bookmarks.h"
 #include "nolphin-window-slot.h"
+#include "nolphin-ribbon.h"
 #include "nolphin-window-menus.h"
 #include "nolphin-terminal.h"
 #include "nolphin-preview.h"
@@ -1077,6 +1078,22 @@ nolphin_window_constructed (GObject *self)
 
 	gtk_container_add (GTK_CONTAINER (grid), menu);
 
+	/* Registerband: the commands of the menus in a few tabs */
+	{
+		GtkWidget *ribbon = nolphin_ribbon_new (window);
+
+		gtk_widget_set_hexpand (ribbon, TRUE);
+		gtk_container_add (GTK_CONTAINER (grid), ribbon);
+		g_settings_bind_with_mapping (nolphin_window_state,
+					      NOLPHIN_WINDOW_STATE_SHOW_RIBBON,
+					      ribbon,
+					      "visible",
+					      G_SETTINGS_BIND_GET,
+					      nolphin_window_disable_chrome_mapping, NULL,
+					      window, NULL);
+		g_object_set_data (G_OBJECT (window), "nolphin-ribbon", ribbon);
+	}
+
 	/* Set up the toolbar place holder */
 	toolbar_holder = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 	gtk_container_add (GTK_CONTAINER (grid), toolbar_holder);
@@ -1122,7 +1139,15 @@ nolphin_window_constructed (GObject *self)
 	 * (F4) bekommt ein eigenes Fenster, das die Leiste mitverwaltet
 	 * (siehe nolphin-workspace-panel.c). */
 	window->details->preview_hpaned = gtk_paned_new (GTK_ORIENTATION_HORIZONTAL);
-	gtk_box_pack_start (GTK_BOX (vbox), window->details->preview_hpaned, TRUE, TRUE, 0);
+	/* the tool strip (see below) sits right of the workspace panel */
+	{
+		GtkWidget *strip_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+
+		gtk_box_pack_start (GTK_BOX (strip_box), window->details->preview_hpaned, TRUE, TRUE, 0);
+		gtk_box_pack_start (GTK_BOX (vbox), strip_box, TRUE, TRUE, 0);
+		gtk_widget_show (strip_box);
+		g_object_set_data (G_OBJECT (window), "nolphin-strip-box", strip_box);
+	}
 	gtk_widget_show (window->details->preview_hpaned);
 	gtk_paned_pack1 (GTK_PANED (window->details->preview_hpaned), hpaned, TRUE, FALSE);
 
@@ -1139,6 +1164,20 @@ nolphin_window_constructed (GObject *self)
 
 	g_signal_connect (window->details->workspace_panel, "size-allocate",
 			  G_CALLBACK (preview_size_allocate_callback), window);
+
+	/* Symbolleiste am rechten Rand: one icon per tool, visible with
+	 * the ribbon */
+	{
+		GtkWidget *ribbon = g_object_get_data (G_OBJECT (window), "nolphin-ribbon");
+		GtkWidget *strip_box = g_object_get_data (G_OBJECT (window), "nolphin-strip-box");
+
+		if (ribbon != NULL && strip_box != NULL && !window->details->disable_chrome) {
+			GtkWidget *strip = nolphin_ribbon_new_tool_strip (ribbon);
+
+			gtk_box_pack_end (GTK_BOX (strip_box), strip, FALSE, FALSE, 0);
+			g_object_bind_property (ribbon, "visible", strip, "visible", G_BINDING_SYNC_CREATE);
+		}
+	}
 	g_signal_connect (window->details->preview_hpaned, "size-allocate",
 			  G_CALLBACK (preview_hpaned_allocate_callback), window);
 

@@ -95,6 +95,9 @@ struct NolphinListModelDetails {
 	 * without a file) in front of each group's files. */
 	NolphinFileSortType group_by;
 	GHashTable *group_headers;	/* group label -> GSequenceIter of its header row */
+	/* Labels of the groups that are folded away; a header made for
+	 * one of these starts collapsed (e.g. after a reload). */
+	GHashTable *collapsed_groups;
 };
 
 typedef struct {
@@ -122,7 +125,14 @@ struct FileEntry {
 	char *group_label;
 	char *group_collate_key;
 	int group_order;
-	guint group_count;	/* header rows only: files in this group */
+	guint group_count;	/* header rows only: files in this group,
+				 * including those folded away */
+	/* Header rows only: the group is collapsed. Its files then sit
+	 * in @hidden_files instead of the model's top level, so the view
+	 * never sees them; their GSequenceIters (and the reverse map)
+	 * stay valid, because g_sequence_move() keeps the nodes. */
+	guint group_collapsed : 1;
+	GSequence *hidden_files;
 };
 
 G_DEFINE_TYPE_WITH_CODE (NolphinListModel, nolphin_list_model, G_TYPE_OBJECT,
@@ -153,6 +163,9 @@ file_entry_free (FileEntry *file_entry)
 	}
 	if (file_entry->files != NULL) {
 		g_sequence_free (file_entry->files);
+	}
+	if (file_entry->hidden_files != NULL) {
+		g_sequence_free (file_entry->hidden_files);
 	}
 	g_free (file_entry->group_label);
 	g_free (file_entry->group_collate_key);
@@ -629,6 +642,21 @@ nolphin_list_model_iter_parent (GtkTreeModel *tree_model, GtkTreeIter *iter, Gtk
 	return TRUE;
 }
 
+/* TRUE if the row @ptr (or the top-level row it hangs under) sits in
+ * a collapsed group, i.e. is not part of the model the view sees. */
+static gboolean
+ptr_is_hidden (NolphinListModel *model, GSequenceIter *ptr)
+{
+	FileEntry *entry;
+
+	entry = g_sequence_get (ptr);
+	while (entry->parent != NULL) {
+		entry = entry->parent;
+	}
+
+	return g_sequence_iter_get_sequence (entry->ptr) != model->details->files;
+}
+
 static GSequenceIter *
 lookup_file (NolphinListModel *model, NolphinFile *file,
 	     NolphinDirectory *directory)
@@ -670,7 +698,7 @@ dir_to_iters (struct GetIters *data,
 	GSequenceIter *ptr;
 
 	ptr = g_hash_table_lookup (reverse_map, data->file);
-	if (ptr) {
+	if (ptr && !ptr_is_hidden (data->model, ptr)) {
 		GtkTreeIter *iter;
 		iter = g_new0 (GtkTreeIter, 1);
 		nolphin_list_model_ptr_to_iter (data->model, ptr, iter);
@@ -736,7 +764,8 @@ nolphin_list_model_get_tree_iter_from_file (NolphinListModel *model, NolphinFile
 	GSequenceIter *ptr;
 
 	ptr = lookup_file (model, file, directory);
-	if (!ptr) {
+	if (!ptr || ptr_is_hidden (model, ptr)) {
+		/* a file in a collapsed group has no row */
 		return FALSE;
 	}
 
@@ -889,11 +918,25 @@ nolphin_list_model_sort (NolphinListModel *model)
 {
 	GtkTreePath *path;
 
+	GHashTableIter hash_iter;
+	gpointer value;
+
 	path = gtk_tree_path_new ();
 
 	nolphin_list_model_sort_file_entries (model, model->details->files, path);
 
 	gtk_tree_path_free (path);
+
+	/* folded-away files keep their order for when they come back */
+	g_hash_table_iter_init (&hash_iter, model->details->group_headers);
+	while (g_hash_table_iter_next (&hash_iter, NULL, &value)) {
+		FileEntry *header = g_sequence_get (value);
+
+		if (header->hidden_files != NULL) {
+			g_sequence_sort (header->hidden_files,
+					 nolphin_list_model_file_entry_compare_func, model);
+		}
+	}
 }
 
 static gboolean
@@ -1111,6 +1154,7 @@ ensure_group_header (NolphinListModel *model,
 	header->group_label = g_strdup (label);
 	header->group_collate_key = g_strdup (collate_key);
 	header->group_order = order;
+	header->group_collapsed = g_hash_table_contains (model->details->collapsed_groups, label);
 
 	if (model->details->temp_unsorted) {
 		header->ptr = g_sequence_append (model->details->files, header);
@@ -1198,6 +1242,178 @@ group_member_removed (NolphinListModel *model, const char *label)
 	}
 }
 
+static FileEntry *
+group_header_for_label (NolphinListModel *model, const char *label)
+{
+	GSequenceIter *ptr;
+
+	if (label == NULL) {
+		return NULL;
+	}
+
+	ptr = g_hash_table_lookup (model->details->group_headers, label);
+
+	return ptr != NULL ? g_sequence_get (ptr) : NULL;
+}
+
+static GSequence *
+header_hidden_files (FileEntry *header)
+{
+	if (header->hidden_files == NULL) {
+		header->hidden_files = g_sequence_new ((GDestroyNotify) file_entry_free);
+	}
+
+	return header->hidden_files;
+}
+
+/* Takes the visible top-level row @entry out of the view and puts it
+ * away in the collapsed group @header. */
+static void
+hide_entry (NolphinListModel *model, FileEntry *header, FileEntry *entry)
+{
+	GtkTreeIter iter;
+	GtkTreePath *path;
+	GSequence *hidden;
+
+	/* an opened subfolder closes first, so nothing hidden is watched */
+	if (entry->subdirectory != NULL) {
+		nolphin_list_model_ptr_to_iter (model, entry->ptr, &iter);
+		nolphin_list_model_unload_subdirectory (model, &iter);
+	}
+
+	nolphin_list_model_ptr_to_iter (model, entry->ptr, &iter);
+	path = gtk_tree_model_get_path (GTK_TREE_MODEL (model), &iter);
+
+	hidden = header_hidden_files (header);
+	g_sequence_move (entry->ptr,
+			 g_sequence_search (hidden, entry,
+					    nolphin_list_model_file_entry_compare_func, model));
+
+	model->details->stamp++;
+	gtk_tree_model_row_deleted (GTK_TREE_MODEL (model), path);
+	gtk_tree_path_free (path);
+}
+
+/* Brings a folded-away row back to the top level, in sort order. */
+static void
+show_entry (NolphinListModel *model, FileEntry *entry)
+{
+	GSequenceIter *dest;
+	GtkTreeIter iter;
+	GtkTreePath *path;
+
+	if (model->details->temp_unsorted) {
+		dest = g_sequence_get_end_iter (model->details->files);
+	} else {
+		dest = g_sequence_search (model->details->files, entry,
+					  nolphin_list_model_file_entry_compare_func, model);
+	}
+	g_sequence_move (entry->ptr, dest);
+
+	nolphin_list_model_ptr_to_iter (model, entry->ptr, &iter);
+	path = gtk_tree_model_get_path (GTK_TREE_MODEL (model), &iter);
+	gtk_tree_model_row_inserted (GTK_TREE_MODEL (model), path, &iter);
+	if (entry->files != NULL && g_sequence_get_length (entry->files) > 0) {
+		gtk_tree_model_row_has_child_toggled (GTK_TREE_MODEL (model), path, &iter);
+	}
+	gtk_tree_path_free (path);
+}
+
+/* Drops a folded-away row for good. No view signals: it has no row. */
+static void
+discard_hidden_entry (NolphinListModel *model, FileEntry *entry)
+{
+	if (entry->file != NULL) {
+		g_hash_table_remove (model->details->top_reverse_map, entry->file);
+	}
+
+	if (entry->subdirectory != NULL) {
+		g_signal_emit (model,
+			       list_model_signals[SUBDIRECTORY_UNLOADED], 0,
+			       entry->subdirectory);
+		g_hash_table_remove (model->details->directory_reverse_map,
+				     entry->subdirectory);
+	}
+
+	g_sequence_remove (entry->ptr);
+}
+
+static void
+discard_all_hidden_entries (NolphinListModel *model, FileEntry *header)
+{
+	if (header->hidden_files == NULL) {
+		return;
+	}
+
+	while (g_sequence_get_length (header->hidden_files) > 0) {
+		discard_hidden_entry (model,
+				      g_sequence_get (g_sequence_get_begin_iter (header->hidden_files)));
+	}
+}
+
+static void
+set_header_collapsed (NolphinListModel *model, FileEntry *header, gboolean collapsed)
+{
+	if ((gboolean) header->group_collapsed == collapsed) {
+		return;
+	}
+
+	header->group_collapsed = collapsed;
+
+	if (collapsed) {
+		GPtrArray *members;
+		GSequenceIter *ptr;
+		guint i;
+
+		g_hash_table_add (model->details->collapsed_groups, g_strdup (header->group_label));
+
+		members = g_ptr_array_new ();
+		for (ptr = g_sequence_get_begin_iter (model->details->files);
+		     !g_sequence_iter_is_end (ptr);
+		     ptr = g_sequence_iter_next (ptr)) {
+			FileEntry *entry = g_sequence_get (ptr);
+
+			if (!entry->is_group_header && entry->group_label != NULL &&
+			    strcmp (entry->group_label, header->group_label) == 0) {
+				g_ptr_array_add (members, entry);
+			}
+		}
+		for (i = 0; i < members->len; i++) {
+			hide_entry (model, header, g_ptr_array_index (members, i));
+		}
+		g_ptr_array_free (members, TRUE);
+	} else {
+		g_hash_table_remove (model->details->collapsed_groups, header->group_label);
+
+		while (header->hidden_files != NULL &&
+		       g_sequence_get_length (header->hidden_files) > 0) {
+			show_entry (model,
+				    g_sequence_get (g_sequence_get_begin_iter (header->hidden_files)));
+		}
+	}
+
+	emit_row_changed_for_ptr (model, header->ptr);
+}
+
+/* A visible or folded-away top-level file moved from its old group into
+ * the group @header (already counted there): put it where that group
+ * keeps its files. */
+static void
+place_entry_in_group (NolphinListModel *model, FileEntry *header, FileEntry *entry, gboolean was_hidden)
+{
+	if (header->group_collapsed) {
+		if (was_hidden) {
+			g_sequence_move (entry->ptr,
+					 g_sequence_search (header_hidden_files (header), entry,
+							    nolphin_list_model_file_entry_compare_func, model));
+		} else {
+			hide_entry (model, header, entry);
+		}
+	} else if (was_hidden) {
+		show_entry (model, entry);
+	}
+}
+
 static void
 remove_all_group_headers (NolphinListModel *model)
 {
@@ -1232,7 +1448,10 @@ nolphin_list_model_set_group_by (NolphinListModel *model, NolphinFileSortType gr
 		return;
 	}
 
+	/* folded-away files come back before their headers go */
+	nolphin_list_model_set_all_groups_collapsed (model, FALSE);
 	remove_all_group_headers (model);
+	g_hash_table_remove_all (model->details->collapsed_groups);
 
 	model->details->group_by = group_by;
 
@@ -1337,6 +1556,80 @@ nolphin_list_model_path_is_group_header (NolphinListModel *model, GtkTreePath *p
 	return nolphin_list_model_iter_is_group_header (model, &iter);
 }
 
+gboolean
+nolphin_list_model_iter_group_is_collapsed (NolphinListModel *model, GtkTreeIter *iter)
+{
+	FileEntry *entry;
+
+	if (!nolphin_list_model_iter_is_group_header (model, iter)) {
+		return FALSE;
+	}
+
+	entry = g_sequence_get (iter->user_data);
+
+	return entry->group_collapsed;
+}
+
+void
+nolphin_list_model_set_group_collapsed (NolphinListModel *model, GtkTreeIter *iter, gboolean collapsed)
+{
+	g_return_if_fail (NOLPHIN_IS_LIST_MODEL (model));
+
+	if (!nolphin_list_model_iter_is_group_header (model, iter)) {
+		return;
+	}
+
+	set_header_collapsed (model, g_sequence_get (iter->user_data), collapsed);
+}
+
+void
+nolphin_list_model_set_all_groups_collapsed (NolphinListModel *model, gboolean collapsed)
+{
+	GPtrArray *headers;
+	GHashTableIter hash_iter;
+	gpointer value;
+	guint i;
+
+	g_return_if_fail (NOLPHIN_IS_LIST_MODEL (model));
+
+	/* collect first: (un)folding changes the sequence under us */
+	headers = g_ptr_array_new ();
+	g_hash_table_iter_init (&hash_iter, model->details->group_headers);
+	while (g_hash_table_iter_next (&hash_iter, NULL, &value)) {
+		g_ptr_array_add (headers, g_sequence_get (value));
+	}
+	for (i = 0; i < headers->len; i++) {
+		set_header_collapsed (model, g_ptr_array_index (headers, i), collapsed);
+	}
+	g_ptr_array_free (headers, TRUE);
+}
+
+gboolean
+nolphin_list_model_has_collapsed_groups (NolphinListModel *model)
+{
+	GHashTableIter hash_iter;
+	gpointer value;
+
+	g_return_val_if_fail (NOLPHIN_IS_LIST_MODEL (model), FALSE);
+
+	g_hash_table_iter_init (&hash_iter, model->details->group_headers);
+	while (g_hash_table_iter_next (&hash_iter, NULL, &value)) {
+		if (((FileEntry *) g_sequence_get (value))->group_collapsed) {
+			return TRUE;
+		}
+	}
+
+	return FALSE;
+}
+
+void
+nolphin_list_model_forget_collapsed_groups (NolphinListModel *model)
+{
+	g_return_if_fail (NOLPHIN_IS_LIST_MODEL (model));
+
+	g_hash_table_remove_all (model->details->collapsed_groups);
+}
+
 static void
 add_dummy_row (NolphinListModel *model, FileEntry *parent_entry)
 {
@@ -1423,6 +1716,33 @@ nolphin_list_model_add_file (NolphinListModel *model, NolphinFile *file,
 	 * before the file goes in, so the path computed below stays valid. */
 	file_entry_update_group (model, file_entry);
 	group_member_added (model, file_entry);
+
+	/* A file for a collapsed group is counted in its header but gets
+	 * no row; it is put away with the group's other files. */
+	if (parent_ptr == NULL) {
+		FileEntry *header = group_header_for_label (model, file_entry->group_label);
+
+		if (header != NULL && header->group_collapsed) {
+			file_entry->ptr = g_sequence_insert_sorted (header_hidden_files (header), file_entry,
+								    nolphin_list_model_file_entry_compare_func, model);
+			g_hash_table_insert (parent_hash, file, file_entry->ptr);
+
+			if (nolphin_file_is_directory (file) && model->details->expansion_enabled) {
+				guint count;
+				gboolean got_count, unreadable;
+
+				file_entry->files = g_sequence_new ((GDestroyNotify)file_entry_free);
+				got_count = nolphin_file_get_directory_item_count (file, &count, &unreadable);
+				if ((!got_count && !unreadable) || count > 0) {
+					FileEntry *dummy = g_new0 (FileEntry, 1);
+
+					dummy->parent = file_entry;
+					dummy->ptr = g_sequence_append (file_entry->files, dummy);
+				}
+			}
+			return TRUE;
+		}
+	}
 
 	if (model->details->temp_unsorted)
                 file_entry->ptr = g_sequence_append (files, file_entry);
@@ -1521,6 +1841,8 @@ nolphin_list_model_file_changed (NolphinListModel *model, NolphinFile *file,
 
 	FileEntry *entry;
 	char *old_group_label;
+	gboolean was_hidden;
+	FileEntry *new_header;
 
 	ptr = lookup_file (model, file, directory);
 	if (!ptr) {
@@ -1532,7 +1854,13 @@ nolphin_list_model_file_changed (NolphinListModel *model, NolphinFile *file,
 	 * sequence is still sorted by the old group; the old group is
 	 * counted down once the file has moved. */
 	entry = g_sequence_get (ptr);
+	was_hidden = ptr_is_hidden (model, ptr);
+	if (was_hidden && entry->parent != NULL) {
+		/* inside a folded-away folder: nothing to show */
+		return;
+	}
 	old_group_label = NULL;
+	new_header = NULL;
 	if (entry->group_label != NULL) {
 		char *new_label;
 		int new_order;
@@ -1560,9 +1888,26 @@ nolphin_list_model_file_changed (NolphinListModel *model, NolphinFile *file,
 			header = g_sequence_get (header_ptr);
 			header->group_count++;
 			emit_row_changed_for_ptr (model, header_ptr);
+			new_header = header;
 		}
 
 		g_free (new_label);
+	}
+
+	/* Folded-away files, and files that move into a collapsed group,
+	 * have no row to update or reorder. */
+	if (was_hidden || (new_header != NULL && new_header->group_collapsed)) {
+		if (new_header != NULL) {
+			place_entry_in_group (model, new_header, entry, was_hidden);
+		} else if (!model->details->temp_unsorted) {
+			g_sequence_sort_changed (ptr, nolphin_list_model_file_entry_compare_func, model);
+		}
+
+		if (old_group_label != NULL) {
+			group_member_removed (model, old_group_label);
+			g_free (old_group_label);
+		}
+		return;
 	}
 
 	pos_before = g_sequence_iter_get_position (ptr);
@@ -1637,9 +1982,24 @@ nolphin_list_model_is_empty (NolphinListModel *model)
 guint
 nolphin_list_model_get_length (NolphinListModel *model)
 {
-	/* group header rows are not items */
-	return g_sequence_get_length (model->details->files) -
-	       g_hash_table_size (model->details->group_headers);
+	GHashTableIter hash_iter;
+	gpointer value;
+	guint length;
+
+	/* group header rows are not items, folded-away files are */
+	length = g_sequence_get_length (model->details->files) -
+		 g_hash_table_size (model->details->group_headers);
+
+	g_hash_table_iter_init (&hash_iter, model->details->group_headers);
+	while (g_hash_table_iter_next (&hash_iter, NULL, &value)) {
+		FileEntry *header = g_sequence_get (value);
+
+		if (header->hidden_files != NULL) {
+			length += g_sequence_get_length (header->hidden_files);
+		}
+	}
+
+	return length;
 }
 
 static void
@@ -1712,6 +2072,8 @@ nolphin_list_model_remove (NolphinListModel *model, GtkTreeIter *iter)
 	}
 
 	if (file_entry->is_group_header) {
+		/* its folded-away files go with it */
+		discard_all_hidden_entries (model, file_entry);
 		g_hash_table_remove (model->details->group_headers, file_entry->group_label);
 		group_label = NULL;
 	} else {
@@ -1747,10 +2109,28 @@ nolphin_list_model_remove_file (NolphinListModel *model, NolphinFile *file,
 			   NolphinDirectory *directory)
 {
 	GtkTreeIter iter;
+	GSequenceIter *ptr;
 
-	if (nolphin_list_model_get_tree_iter_from_file (model, file, directory, &iter)) {
-		nolphin_list_model_remove (model, &iter);
+	ptr = lookup_file (model, file, directory);
+	if (ptr == NULL) {
+		return;
 	}
+
+	if (ptr_is_hidden (model, ptr)) {
+		FileEntry *entry = g_sequence_get (ptr);
+
+		if (entry->parent == NULL) {
+			char *group_label = g_strdup (entry->group_label);
+
+			discard_hidden_entry (model, entry);
+			group_member_removed (model, group_label);
+			g_free (group_label);
+		}
+		return;
+	}
+
+	nolphin_list_model_ptr_to_iter (model, ptr, &iter);
+	nolphin_list_model_remove (model, &iter);
 }
 
 static void
@@ -2090,6 +2470,7 @@ nolphin_list_model_dispose (GObject *object)
 	}
 
 	g_clear_pointer (&model->details->group_headers, g_hash_table_destroy);
+	g_clear_pointer (&model->details->collapsed_groups, g_hash_table_destroy);
 
 	if (model->details->top_reverse_map) {
 		g_hash_table_destroy (model->details->top_reverse_map);
@@ -2150,6 +2531,7 @@ nolphin_list_model_init (NolphinListModel *model)
 	model->details->columns = g_ptr_array_new ();
 	model->details->group_by = NOLPHIN_FILE_SORT_NONE;
 	model->details->group_headers = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+	model->details->collapsed_groups = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
 }
 
 static void

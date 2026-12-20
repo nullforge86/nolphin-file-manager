@@ -159,6 +159,10 @@ typedef struct {
 	int          (* compare_icons)            (NolphinIconContainer *container,
 						   NolphinIconData *icon_a,
 						   NolphinIconData *icon_b);
+	/* "Gruppieren nach": label of the group @data belongs to,
+	 * newly allocated; NULL when the view is not grouped. */
+	char *       (* get_icon_group)           (NolphinIconContainer *container,
+						   NolphinIconData *data);
 	void         (* freeze_updates)           (NolphinIconContainer *container);
 	void         (* unfreeze_updates)         (NolphinIconContainer *container);
 
@@ -301,6 +305,26 @@ void              nolphin_icon_container_set_highlighted_for_clipboard (NolphinI
 
 /* operations on all icons */
 void              nolphin_icon_container_unselect_all                  (NolphinIconContainer  *view);
+/* "Gruppieren nach" */
+void              nolphin_icon_container_set_grouped                 (NolphinIconContainer  *container,
+									gboolean               grouped);
+gboolean          nolphin_icon_container_get_grouped                 (NolphinIconContainer  *container);
+char *            nolphin_icon_container_get_icon_group              (NolphinIconContainer  *container,
+									NolphinIcon           *icon);
+gboolean          nolphin_icon_container_group_is_collapsed          (NolphinIconContainer  *container,
+									const char            *label);
+void              nolphin_icon_container_clear_group_headers         (NolphinIconContainer  *container);
+void              nolphin_icon_container_add_group_header            (NolphinIconContainer  *container,
+									const char            *label,
+									guint                  count,
+									double                 x,
+									double                 y,
+									double                 width,
+									double                 height);
+void              nolphin_icon_container_set_all_groups_collapsed    (NolphinIconContainer  *container,
+									gboolean               collapsed);
+void              nolphin_icon_container_forget_collapsed_groups     (NolphinIconContainer  *container);
+
 void              nolphin_icon_container_select_all                    (NolphinIconContainer  *view);
 void              nolphin_icon_container_select_first                  (NolphinIconContainer  *container);
 

@@ -488,6 +488,17 @@ char *                  nolphin_file_get_group_key_with_order          (NolphinF
 int                     nolphin_file_compare_for_group                 (NolphinFile                   *file_1,
 									 NolphinFile                   *file_2,
 									 NolphinFileSortType             group_type);
+/* Die reinen Gruppen-Regeln für Datum und Größe (wie im Windows-Explorer),
+ * ohne NolphinFile; @now macht die Datumsgrenzen testbar. */
+char *                  nolphin_file_group_label_for_mtime             (time_t                          mtime,
+									 time_t                          now,
+									 int                            *out_order);
+/* "Gruppieren nach": shared by all views, stored per folder */
+const char *            nolphin_file_group_by_to_metadata_value        (NolphinFileSortType             group_by);
+NolphinFileSortType     nolphin_file_group_by_from_metadata_value      (const char                     *value);
+const char *            nolphin_file_get_default_group_by              (NolphinFile                    *directory);
+char *                  nolphin_file_group_label_for_size              (goffset                         size,
+									 int                            *out_order);
 
 /* AUSWAHL: "Auswahl nach Dateityp". Coarse, MIME-prefix-based
  * categories - a file can match more than one caller-relevant

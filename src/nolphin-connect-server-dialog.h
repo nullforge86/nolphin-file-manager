@@ -45,18 +45,26 @@ typedef struct _NolphinConnectServerDialog NolphinConnectServerDialog;
 typedef struct _NolphinConnectServerDialogClass NolphinConnectServerDialogClass;
 typedef struct _NolphinConnectServerDialogDetails NolphinConnectServerDialogDetails;
 
+/* "Mit Server verbinden" ist ein Formular (GtkBox), kein eigenes Fenster
+ * mehr: Nolphin zeigt es als Seite im rechten Arbeitsbereich, das
+ * eigenständige Programm nolphin-connect-server packt es in ein Fenster.
+ * Das Signal "finished" kommt nach "Abbrechen" und nach einer
+ * erfolgreichen Verbindung; das Formular ist dann schon zurückgesetzt. */
 struct _NolphinConnectServerDialog {
-	GtkDialog parent;
+	GtkBox parent;
 	NolphinConnectServerDialogDetails *details;
 };
 
 struct _NolphinConnectServerDialogClass {
-	GtkDialogClass parent_class;
+	GtkBoxClass parent_class;
 };
 
 GType nolphin_connect_server_dialog_get_type (void);
 
 GtkWidget* nolphin_connect_server_dialog_new (NolphinWindow *window);
+
+/* Setzt den Fokus ins Feld "Server" (beim Öffnen der Seite). */
+void nolphin_connect_server_dialog_focus (NolphinConnectServerDialog *self);
 
 void nolphin_connect_server_dialog_display_location_async (NolphinConnectServerDialog *self,
 							    GFile *location,

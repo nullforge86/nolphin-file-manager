@@ -3722,121 +3722,133 @@ group_key_for_type (NolphinFile *file, int *out_order)
 	return nolphin_file_get_type_as_string (file);
 }
 
+/* Größen-Gruppen wie im Windows-Explorer. Die Grenzen sind binär
+ * (1 KB = 1024 Byte), Ordner kommen in eine eigene Gruppe davor. */
+char *
+nolphin_file_group_label_for_size (goffset size, int *out_order)
+{
+	int order;
+
+	if (out_order == NULL) {
+		out_order = &order;
+	}
+
+	if (size < 0) {
+		*out_order = 8;
+		return g_strdup (_("Unbekannte Größe"));
+	}
+	if (size == 0) {
+		*out_order = 1;
+		return g_strdup (_("Leer"));
+	}
+	if (size < 16 * 1024) {
+		*out_order = 2;
+		return g_strdup (_("Sehr klein (unter 16 KB)"));
+	}
+	if (size < 1024 * 1024) {
+		*out_order = 3;
+		return g_strdup (_("Klein (16 KB bis 1 MB)"));
+	}
+	if (size < (goffset) 128 * 1024 * 1024) {
+		*out_order = 4;
+		return g_strdup (_("Mittel (1 bis 128 MB)"));
+	}
+	if (size < (goffset) 1024 * 1024 * 1024) {
+		*out_order = 5;
+		return g_strdup (_("Groß (128 MB bis 1 GB)"));
+	}
+	if (size < (goffset) 4 * 1024 * 1024 * 1024) {
+		*out_order = 6;
+		return g_strdup (_("Sehr groß (1 bis 4 GB)"));
+	}
+	*out_order = 7;
+	return g_strdup (_("Riesig (über 4 GB)"));
+}
+
 static char *
 group_key_for_size (NolphinFile *file, int *out_order)
 {
-	goffset size;
-
 	if (nolphin_file_is_directory (file)) {
 		*out_order = 0;
 		return g_strdup (_("Ordner"));
 	}
 
-	size = nolphin_file_get_size (file);
-
-	if (size < 0) {
-		*out_order = 5;
-		return g_strdup (_("Unbekannte Größe"));
-	}
-	if (size < 100 * 1024) {
-		*out_order = 1;
-		return g_strdup (_("Winzig (unter 100 KB)"));
-	}
-	if (size < 10 * 1024 * 1024) {
-		*out_order = 2;
-		return g_strdup (_("Klein (unter 10 MB)"));
-	}
-	if (size < 1024 * 1024 * 1024) {
-		*out_order = 3;
-		return g_strdup (_("Mittel (unter 1 GB)"));
-	}
-	*out_order = 4;
-	return g_strdup (_("Groß (1 GB oder mehr)"));
+	return nolphin_file_group_label_for_size (nolphin_file_get_size (file), out_order);
 }
 
-/* Day-granularity difference between @mtime's local calendar day and
- * today's local calendar day, in whole days. May be off by one around
- * a DST transition - acceptable for a UX grouping bucket, not exact
- * date arithmetic. */
-static long
-days_before_today (time_t mtime)
+/* Datums-Gruppen wie im Windows-Explorer, nach Kalendertagen in
+ * Ortszeit. Die Woche beginnt am Montag. @now ist ein Parameter, damit
+ * sich die Grenzen im Test mit festem Datum prüfen lassen. */
+char *
+nolphin_file_group_label_for_mtime (time_t mtime, time_t now, int *out_order)
 {
-	time_t now;
-	struct tm tm_now;
-	struct tm tm_file;
-	time_t midnight_now;
-	time_t midnight_file;
+	GDate date_now, date_file;
+	int order;
+	int days, weekday;
+	int months_now, months_file;
 
-	now = time (NULL);
-	localtime_r (&now, &tm_now);
-	localtime_r (&mtime, &tm_file);
+	if (out_order == NULL) {
+		out_order = &order;
+	}
 
-	tm_now.tm_hour = 0;
-	tm_now.tm_min = 0;
-	tm_now.tm_sec = 0;
-	midnight_now = mktime (&tm_now);
+	if (mtime <= 0) {
+		*out_order = 9;
+		return g_strdup (_("Unbekanntes Datum"));
+	}
 
-	tm_file.tm_hour = 0;
-	tm_file.tm_min = 0;
-	tm_file.tm_sec = 0;
-	midnight_file = mktime (&tm_file);
+	g_date_clear (&date_now, 1);
+	g_date_clear (&date_file, 1);
+	g_date_set_time_t (&date_now, now);
+	g_date_set_time_t (&date_file, mtime);
 
-	return (long) ((midnight_now - midnight_file) / 86400);
+	days = (int) g_date_get_julian (&date_now) - (int) g_date_get_julian (&date_file);
+	/* In der Zukunft (Uhr verstellt, Sicherung zurückgespielt): wie heute */
+	if (days <= 0) {
+		*out_order = 0;
+		return g_strdup (_("Heute"));
+	}
+	if (days == 1) {
+		*out_order = 1;
+		return g_strdup (_("Gestern"));
+	}
+
+	/* Montag = 0 ... Sonntag = 6 */
+	weekday = (int) g_date_get_weekday (&date_now) - 1;
+	if (days <= weekday) {
+		*out_order = 2;
+		return g_strdup (_("Diese Woche"));
+	}
+	if (days <= weekday + 7) {
+		*out_order = 3;
+		return g_strdup (_("Letzte Woche"));
+	}
+
+	months_now = g_date_get_year (&date_now) * 12 + (int) g_date_get_month (&date_now);
+	months_file = g_date_get_year (&date_file) * 12 + (int) g_date_get_month (&date_file);
+	if (months_now == months_file) {
+		*out_order = 4;
+		return g_strdup (_("Diesen Monat"));
+	}
+	if (months_now - months_file == 1) {
+		*out_order = 5;
+		return g_strdup (_("Letzten Monat"));
+	}
+	if (g_date_get_year (&date_now) == g_date_get_year (&date_file)) {
+		*out_order = 6;
+		return g_strdup (_("Dieses Jahr"));
+	}
+	if (g_date_get_year (&date_now) - g_date_get_year (&date_file) == 1) {
+		*out_order = 7;
+		return g_strdup (_("Letztes Jahr"));
+	}
+	*out_order = 8;
+	return g_strdup (_("Älter"));
 }
 
 static char *
 group_key_for_mtime (NolphinFile *file, int *out_order)
 {
-	time_t mtime;
-	long diff_days;
-	struct tm tm_now;
-	struct tm tm_file;
-	time_t now;
-
-	mtime = nolphin_file_get_mtime (file);
-
-	if (mtime <= 0) {
-		*out_order = 6;
-		return g_strdup (_("Unbekanntes Datum"));
-	}
-
-	diff_days = days_before_today (mtime);
-
-	if (diff_days < 0) {
-		/* File modified "in the future" (clock skew, restored
-		 * backup, ...) - treat like today rather than inventing
-		 * a separate bucket for it. */
-		diff_days = 0;
-	}
-
-	if (diff_days == 0) {
-		*out_order = 0;
-		return g_strdup (_("Heute"));
-	}
-	if (diff_days == 1) {
-		*out_order = 1;
-		return g_strdup (_("Gestern"));
-	}
-	if (diff_days <= 7) {
-		*out_order = 2;
-		return g_strdup (_("Diese Woche"));
-	}
-
-	now = time (NULL);
-	localtime_r (&now, &tm_now);
-	localtime_r (&mtime, &tm_file);
-
-	if (tm_now.tm_year == tm_file.tm_year && tm_now.tm_mon == tm_file.tm_mon) {
-		*out_order = 3;
-		return g_strdup (_("Diesen Monat"));
-	}
-	if (tm_now.tm_year == tm_file.tm_year) {
-		*out_order = 4;
-		return g_strdup (_("Dieses Jahr"));
-	}
-
-	*out_order = 5;
-	return g_strdup (_("Älter"));
+	return nolphin_file_group_label_for_mtime (nolphin_file_get_mtime (file), time (NULL), out_order);
 }
 
 static char *
@@ -8207,6 +8219,64 @@ nolphin_file_is_directory (NolphinFile *file)
  *
  * Returns: TRUE if @file is a special directory of the given kind.
  */
+static const struct {
+	NolphinFileSortType group_by;
+	const char *metadata_value;
+} group_by_metadata_values[] = {
+	{ NOLPHIN_FILE_SORT_NONE, "none" },
+	{ NOLPHIN_FILE_SORT_BY_MTIME, "date_modified" },
+	{ NOLPHIN_FILE_SORT_BY_DISPLAY_NAME, "name" },
+	{ NOLPHIN_FILE_SORT_BY_SIZE, "size" },
+	{ NOLPHIN_FILE_SORT_BY_TYPE, "type" },
+};
+
+const char *
+nolphin_file_group_by_to_metadata_value (NolphinFileSortType group_by)
+{
+	guint i;
+
+	for (i = 0; i < G_N_ELEMENTS (group_by_metadata_values); i++) {
+		if (group_by_metadata_values[i].group_by == group_by) {
+			return group_by_metadata_values[i].metadata_value;
+		}
+	}
+
+	return "none";
+}
+
+NolphinFileSortType
+nolphin_file_group_by_from_metadata_value (const char *value)
+{
+	guint i;
+
+	if (value == NULL) {
+		return NOLPHIN_FILE_SORT_NONE;
+	}
+
+	for (i = 0; i < G_N_ELEMENTS (group_by_metadata_values); i++) {
+		if (strcmp (group_by_metadata_values[i].metadata_value, value) == 0) {
+			return group_by_metadata_values[i].group_by;
+		}
+	}
+
+	return NOLPHIN_FILE_SORT_NONE;
+}
+
+/* What a folder is grouped by until the user picks something: like
+ * Windows Explorer, Downloads starts out grouped by date. Returned as
+ * the metadata value, so it also works as the "unset" default when
+ * the choice is saved. */
+const char *
+nolphin_file_get_default_group_by (NolphinFile *directory)
+{
+	if (directory != NULL &&
+	    nolphin_file_is_user_special_directory (directory, G_USER_DIRECTORY_DOWNLOAD)) {
+		return "date_modified";
+	}
+
+	return "none";
+}
+
 gboolean
 nolphin_file_is_user_special_directory (NolphinFile *file,
 					 GUserDirectory special_directory)

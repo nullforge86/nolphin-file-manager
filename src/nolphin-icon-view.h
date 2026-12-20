@@ -66,6 +66,7 @@ int     nolphin_icon_view_compare_files (NolphinIconView   *icon_view,
 					  NolphinFile *a,
 					  NolphinFile *b);
 gboolean nolphin_icon_view_is_compact   (NolphinIconView *icon_view);
+NolphinFileSortType nolphin_icon_view_get_group_by (NolphinIconView *icon_view);
 gboolean nolphin_icon_view_is_gallery   (NolphinIconView *icon_view);
 
 void    nolphin_icon_view_register         (void);

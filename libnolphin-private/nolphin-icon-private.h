@@ -122,6 +122,14 @@ typedef struct {
     gboolean tight;
 } NolphinPlacementGrid;
 
+typedef struct {
+	char *label;
+	guint count;
+	gboolean collapsed;
+	/* world coordinates */
+	double x, y, width, height;
+} NolphinIconGroupHeader;
+
 struct NolphinIconContainerDetails {
 	/* List of icons. */
 	GList *icons;
@@ -311,6 +319,12 @@ struct NolphinIconContainerDetails {
     GList *current_selection;
     gint current_selection_count;
     gint fixed_text_height;
+
+	/* "Gruppieren nach": the header bands the layout placed between
+	 * the icons, and the labels of the folded groups. */
+	gboolean grouped;
+	GArray *group_headers;		/* NolphinIconGroupHeader */
+	GHashTable *collapsed_groups;	/* label -> label */
 };
 
 typedef struct {

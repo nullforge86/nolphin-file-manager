@@ -557,11 +557,9 @@ action_connect_to_server_callback (GtkAction *action,
 				   gpointer user_data)
 {
 	NolphinWindow *window = NOLPHIN_WINDOW (user_data);
-	GtkWidget *dialog;
 
-	dialog = nolphin_connect_server_dialog_new (window);
-
-	gtk_widget_show (dialog);
+	/* eine Seite im rechten Arbeitsbereich, kein eigenes Fenster */
+	nolphin_workspace_panel_show_connect_server (nolphin_window_get_workspace_panel (window), window);
 }
 
 static void
@@ -2329,6 +2327,11 @@ static const GtkToggleActionEntry main_toggle_entries[] = {
   /* tooltip */              N_("Die Standardsichtbarkeit der Menüleiste ändern"),
                              NULL,
   /* is_active */            TRUE },
+  /* name, stock id */     { "Show Hide Ribbon", NULL,
+  /* label, accelerator */   N_("_Registerband"), NULL,
+  /* tooltip */              N_("Die Reiter Start, Teilen, Ansicht und Werkzeuge über der Werkzeugleiste zeigen"),
+                             NULL,
+  /* is_active */            TRUE },
   /* name, stock id */     { "Search", "xsi-edit-find-symbolic",
   /* label, accelerator */   N_("Nach Dateien _suchen …"), "<control>f",
   /* tooltip */              N_("Dokumente und Ordner suchen"),
@@ -2634,6 +2637,13 @@ window_menus_set_bindings (NolphinWindow *window)
 
     g_settings_bind (nolphin_window_state,
              NOLPHIN_WINDOW_STATE_START_WITH_MENU_BAR,
+             action,
+             "active",
+             G_SETTINGS_BIND_DEFAULT);
+
+    action = gtk_action_group_get_action (action_group, "Show Hide Ribbon");
+    g_settings_bind (nolphin_window_state,
+             NOLPHIN_WINDOW_STATE_SHOW_RIBBON,
              action,
              "active",
              G_SETTINGS_BIND_DEFAULT);

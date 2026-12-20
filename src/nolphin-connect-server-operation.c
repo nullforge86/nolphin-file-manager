@@ -145,7 +145,14 @@ nolphin_connect_server_operation_init (NolphinConnectServerOperation *self)
 GMountOperation *
 nolphin_connect_server_operation_new (NolphinConnectServerDialog *dialog)
 {
+	GtkWidget *toplevel;
+
+	/* Rückfragen, die nicht ins Formular passen, gehören zum Fenster,
+	 * in dem das Formular sitzt. */
+	toplevel = gtk_widget_get_toplevel (GTK_WIDGET (dialog));
+
 	return g_object_new (NOLPHIN_TYPE_CONNECT_SERVER_OPERATION,
 			     "dialog", dialog,
+			     "parent", GTK_IS_WINDOW (toplevel) ? toplevel : NULL,
 			     NULL);
 }

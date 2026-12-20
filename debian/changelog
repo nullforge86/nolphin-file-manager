@@ -1,3 +1,21 @@
+nolphin (6.7.7+nolphin9) unstable; urgency=medium
+
+  * Registerband statt voller Menüs: Reiter Start, Teilen, Ansicht und
+    Werkzeuge, Abschnitte als ein Knopf mit „Zurück“, Kontext-Reiter Archiv
+    und Git, ☰ Menü, alles in der Farbe der Werkzeugleiste des Themes.
+    Die Menüleiste ist ausgeblendet, Alt zeigt sie.
+  * Symbolleiste am rechten Fensterrand für die Werkzeuge des
+    Arbeitsbereichs, Seltenes hinter „Weitere Werkzeuge“.
+  * Gruppieren wie im Windows-Explorer, auch in Symbol- und Kompaktansicht:
+    Gruppen einklappen und per Klick auswählen, Downloads nach Datum.
+  * Mit Server verbinden: jetzt im rechten Arbeitsbereich statt im eigenen
+    Fenster, Knöpfe auf Deutsch.
+  * Aussehen folgt dem System: Titelleiste und Fensterknöpfe von Muffin,
+    Pfeile, GID-Seitenleiste und Git-Ausgabe in den Farben des Themes statt
+    fester Farben.
+
+ -- Kay Siebke <kaysiebke@gmail.com>  Sun, 20 Dec 2026 14:00:00 +0100
+
 nolphin (6.7.7+nolphin8) unstable; urgency=medium
 
   * Listenansicht: Ansicht ▸ Gruppieren nach (Änderungsdatum, Anfangsbuchstabe,

@@ -120,6 +120,8 @@ typedef enum
 #define NOLPHIN_WINDOW_STATE_PREVIEW_WIDTH			"preview-width"
 #define NOLPHIN_WINDOW_STATE_START_WITH_TOOLBAR		"start-with-toolbar"
 #define NOLPHIN_WINDOW_STATE_START_WITH_MENU_BAR           "start-with-menu-bar"
+#define NOLPHIN_WINDOW_STATE_SHOW_RIBBON                   "show-ribbon"
+#define NOLPHIN_WINDOW_STATE_RIBBON_COLLAPSED              "ribbon-collapsed"
 #define NOLPHIN_WINDOW_STATE_SIDE_PANE_VIEW                    "side-pane-view"
 #define NOLPHIN_WINDOW_STATE_GEOMETRY				"geometry"
 #define NOLPHIN_WINDOW_STATE_MAXIMIZED				"maximized"

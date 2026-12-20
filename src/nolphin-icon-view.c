@@ -124,6 +124,11 @@ struct NolphinIconViewDetails
 	gboolean is_desktop;
 	gboolean supports_keep_aligned;
 	gboolean supports_labels_beside_icons;
+
+	/* "Gruppieren nach", shared per folder with the list view */
+	NolphinFileSortType group_by;
+	gboolean updating_group_by_menu;
+	char *collapsed_groups_uri;
 };
 
 
@@ -977,6 +982,8 @@ set_columns_same_width (NolphinIconView *icon_view)
 	}
 }
 
+static void set_group_by_from_metadata (NolphinIconView *icon_view, NolphinFile *file);
+
 static void
 nolphin_icon_view_begin_loading (NolphinView *view)
 {
@@ -1038,6 +1045,20 @@ nolphin_icon_view_begin_loading (NolphinView *view)
 
 	/* Set the sort direction from the metadata. */
 	nolphin_icon_view_set_sort_reversed (icon_view, nolphin_icon_view_get_directory_sort_reversed (icon_view, file), FALSE);
+
+	if (!icon_view->details->is_desktop) {
+		/* folded groups are kept while reloading the same folder */
+		char *group_uri = nolphin_file_get_uri (file);
+
+		if (g_strcmp0 (group_uri, icon_view->details->collapsed_groups_uri) != 0) {
+			nolphin_icon_container_forget_collapsed_groups (get_icon_container (icon_view));
+			g_free (icon_view->details->collapsed_groups_uri);
+			icon_view->details->collapsed_groups_uri = group_uri;
+		} else {
+			g_free (group_uri);
+		}
+		set_group_by_from_metadata (icon_view, file);
+	}
 
     nolphin_icon_container_set_horizontal_layout (get_icon_container (icon_view),
                                                nolphin_icon_view_get_directory_horizontal_layout (icon_view, file));
@@ -1406,6 +1427,148 @@ nolphin_icon_view_start_renaming_file (NolphinView *view,
 		(get_icon_container (NOLPHIN_ICON_VIEW (view)), select_all);
 }
 
+/* ---- Gruppieren nach ---- */
+
+NolphinFileSortType
+nolphin_icon_view_get_group_by (NolphinIconView *icon_view)
+{
+	return icon_view->details->is_desktop ? NOLPHIN_FILE_SORT_NONE : icon_view->details->group_by;
+}
+
+static gboolean
+group_by_uses_folder_metadata (NolphinIconView *icon_view)
+{
+	NolphinFile *file;
+
+	if (nolphin_global_preferences_get_ignore_view_metadata ()) {
+		return FALSE;
+	}
+
+	file = nolphin_view_get_directory_as_file (NOLPHIN_VIEW (icon_view));
+
+	return file != NULL && !nolphin_file_is_in_search (file);
+}
+
+static void
+update_group_by_menu (NolphinIconView *icon_view)
+{
+	GtkActionGroup *group;
+	GtkAction *action;
+	gboolean grouped;
+
+	group = icon_view->details->icon_action_group;
+	if (group == NULL || (action = gtk_action_group_get_action (group, "Group By None")) == NULL) {
+		return;
+	}
+
+	icon_view->details->updating_group_by_menu = TRUE;
+	gtk_radio_action_set_current_value (GTK_RADIO_ACTION (action), icon_view->details->group_by);
+	icon_view->details->updating_group_by_menu = FALSE;
+
+	grouped = icon_view->details->group_by != NOLPHIN_FILE_SORT_NONE;
+	gtk_action_set_sensitive (gtk_action_group_get_action (group, "Collapse All Groups"), grouped);
+	gtk_action_set_sensitive (gtk_action_group_get_action (group, "Expand All Groups"), grouped);
+}
+
+static void
+set_group_by (NolphinIconView *icon_view, NolphinFileSortType group_by, gboolean save)
+{
+	NolphinFile *file;
+
+	icon_view->details->group_by = group_by;
+	update_group_by_menu (icon_view);
+	nolphin_icon_container_set_grouped (get_icon_container (icon_view),
+					    group_by != NOLPHIN_FILE_SORT_NONE);
+
+	if (save && group_by_uses_folder_metadata (icon_view)) {
+		file = nolphin_view_get_directory_as_file (NOLPHIN_VIEW (icon_view));
+		nolphin_file_set_metadata (file,
+					   NOLPHIN_METADATA_KEY_LIST_VIEW_GROUP_BY,
+					   nolphin_file_get_default_group_by (file),
+					   nolphin_file_group_by_to_metadata_value (group_by));
+	}
+}
+
+static void
+set_group_by_from_metadata (NolphinIconView *icon_view, NolphinFile *file)
+{
+	char *value;
+
+	if (icon_view->details->is_desktop) {
+		return;
+	}
+
+	if (!group_by_uses_folder_metadata (icon_view)) {
+		set_group_by (icon_view, icon_view->details->group_by, FALSE);
+		return;
+	}
+
+	value = nolphin_file_get_metadata (file, NOLPHIN_METADATA_KEY_LIST_VIEW_GROUP_BY,
+					   nolphin_file_get_default_group_by (file));
+	set_group_by (icon_view, nolphin_file_group_by_from_metadata_value (value), FALSE);
+	g_free (value);
+}
+
+static void
+action_group_by_callback (GtkAction *action, GtkRadioAction *current, NolphinIconView *icon_view)
+{
+	NolphinFileSortType group_by;
+
+	if (icon_view->details->updating_group_by_menu) {
+		return;
+	}
+
+	group_by = gtk_radio_action_get_current_value (current);
+	if (group_by != icon_view->details->group_by) {
+		set_group_by (icon_view, group_by, TRUE);
+	}
+}
+
+static void
+action_collapse_all_groups_callback (GtkAction *action, NolphinIconView *icon_view)
+{
+	nolphin_icon_container_set_all_groups_collapsed (get_icon_container (icon_view), TRUE);
+}
+
+static void
+action_expand_all_groups_callback (GtkAction *action, NolphinIconView *icon_view)
+{
+	nolphin_icon_container_set_all_groups_collapsed (get_icon_container (icon_view), FALSE);
+}
+
+static const GtkActionEntry group_by_entries[] = {
+  { "Group By", NULL, N_("_Gruppieren nach") },
+  { "Collapse All Groups", NULL, N_("Alle Gruppen _einklappen"), NULL,
+    N_("Nur die Gruppen-Überschriften zeigen"),
+    G_CALLBACK (action_collapse_all_groups_callback) },
+  { "Expand All Groups", NULL, N_("Alle Gruppen a_usklappen"), NULL,
+    N_("Alle Dateien wieder zeigen"),
+    G_CALLBACK (action_expand_all_groups_callback) },
+};
+
+static const GtkRadioActionEntry group_by_radio_entries[] = {
+  { "Group By None", NULL,
+    N_("_Keine Gruppierung"), NULL,
+    N_("Alle Dateien ohne Überschriften zeigen"),
+    NOLPHIN_FILE_SORT_NONE },
+  { "Group By Modification Date", NULL,
+    N_("Nach Änderungs_datum"), NULL,
+    N_("Dateien in Heute, Gestern, Diese Woche, Letzte Woche, Diesen Monat und älter aufteilen"),
+    NOLPHIN_FILE_SORT_BY_MTIME },
+  { "Group By Name", NULL,
+    N_("Nach _Anfangsbuchstabe"), NULL,
+    N_("Dateien nach dem ersten Buchstaben ihres Namens aufteilen"),
+    NOLPHIN_FILE_SORT_BY_DISPLAY_NAME },
+  { "Group By Size", NULL,
+    N_("Nach _Größe"), NULL,
+    N_("Dateien von „Sehr klein“ bis „Riesig“ aufteilen"),
+    NOLPHIN_FILE_SORT_BY_SIZE },
+  { "Group By Type", NULL,
+    N_("Nach _Typ"), NULL,
+    N_("Ordner und Dateien nach Dateityp aufteilen"),
+    NOLPHIN_FILE_SORT_BY_TYPE },
+};
+
 static const GtkActionEntry icon_view_entries[] = {
   /* name, stock id, label */  { "Arrange Items", NULL, N_("Objekte _anordnen") },
   /* name, stock id */         { "Clean Up", NULL,
@@ -1494,6 +1657,17 @@ nolphin_icon_view_merge_menus (NolphinView *view)
 					    -1,
 					    G_CALLBACK (action_sort_radio_callback),
 					    icon_view);
+	if (!icon_view->details->is_desktop) {
+		gtk_action_group_add_actions (action_group,
+					      group_by_entries, G_N_ELEMENTS (group_by_entries),
+					      icon_view);
+		gtk_action_group_add_radio_actions (action_group,
+						    group_by_radio_entries,
+						    G_N_ELEMENTS (group_by_radio_entries),
+						    icon_view->details->group_by,
+						    G_CALLBACK (action_group_by_callback),
+						    icon_view);
+	}
 
 	gtk_ui_manager_insert_action_group (ui_manager, action_group, 0);
 	g_object_unref (action_group); /* owned by ui manager */
@@ -1511,6 +1685,7 @@ nolphin_icon_view_merge_menus (NolphinView *view)
 	}
 
 	update_layout_menus (icon_view);
+	update_group_by_menu (icon_view);
 }
 
 static void
@@ -1782,6 +1957,15 @@ nolphin_icon_view_compare_files (NolphinIconView   *icon_view,
 
 		if (pos_a != pos_b) {
 			return (pos_a < pos_b) ? -1 : 1;
+		}
+	}
+
+	if (icon_view->details->group_by != NOLPHIN_FILE_SORT_NONE &&
+	    !icon_view->details->is_desktop) {
+		int group_result = nolphin_file_compare_for_group (a, b, icon_view->details->group_by);
+
+		if (group_result != 0) {
+			return group_result;
 		}
 	}
 
@@ -2652,6 +2836,7 @@ nolphin_icon_view_finalize (GObject *object)
 
 	icon_view = NOLPHIN_ICON_VIEW (object);
 
+	g_free (icon_view->details->collapsed_groups_uri);
 	g_free (icon_view->details);
 
 	g_signal_handlers_disconnect_by_func (nolphin_preferences,

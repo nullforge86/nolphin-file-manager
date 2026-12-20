@@ -98,6 +98,7 @@
                 <menuitem name="Show Hide Toolbar" action="Show Hide Toolbar"/>
             </menu>
             <menuitem name="Show Hide Menubar" action="Show Hide Menubar"/>
+            <menuitem name="Show Hide Ribbon" action="Show Hide Ribbon"/>
 			<menuitem name="Show Hide Statusbar" action="Show Hide Statusbar"/>
 			<menuitem name="Show Hide Terminal" action="Show Hide Terminal"/>
             <separator/>

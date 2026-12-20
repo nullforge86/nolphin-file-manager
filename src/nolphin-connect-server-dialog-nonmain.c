@@ -76,8 +76,13 @@ nolphin_connect_server_dialog_display_location_async (NolphinConnectServerDialog
 					   callback, user_data,
 					   nolphin_connect_server_dialog_display_location_async);
 
-	window = nolphin_application_create_window (nolphin_application_get_singleton (),
-						     gtk_widget_get_screen (widget));
+	/* Im Arbeitsbereich: den Server im selben Fenster öffnen. */
+	if (NOLPHIN_IS_WINDOW (gtk_widget_get_toplevel (widget))) {
+		window = NOLPHIN_WINDOW (gtk_widget_get_toplevel (widget));
+	} else {
+		window = nolphin_application_create_window (nolphin_application_get_singleton (),
+							     gtk_widget_get_screen (widget));
+	}
 
 	nolphin_window_go_to_full (window, location,
 				    window_go_to_cb, self);

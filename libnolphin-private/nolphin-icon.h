@@ -71,6 +71,9 @@ typedef struct {
 
 	eel_boolean_bit has_lazy_position : 1;
 
+	/* Hidden because its group ("Gruppieren nach") is folded. */
+	eel_boolean_bit is_folded : 1;
+
     eel_boolean_bit ok_to_show_thumb : 1;
 } NolphinIcon;
 

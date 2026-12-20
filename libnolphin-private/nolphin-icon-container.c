@@ -1143,7 +1143,7 @@ select_range (NolphinIconContainer *container,
 
 		if (select || unselect_outside_range) {
 			selection_changed |= icon_set_selected
-				(container, icon, select);
+				(container, icon, select && !icon->is_folded);
 		}
 
 		if (unmatched_icon != NULL && icon == unmatched_icon) {
@@ -1225,7 +1225,8 @@ rubberband_select (NolphinIconContainer *container,
 			canvas_rect_calculated = TRUE;
 		}
 
-		is_in = nolphin_icon_canvas_item_hit_test_rectangle (icon->item, canvas_rect);
+		is_in = !icon->is_folded &&
+			nolphin_icon_canvas_item_hit_test_rectangle (icon->item, canvas_rect);
 
 		selection_changed |= icon_set_selected
 			(container, icon,
@@ -1495,7 +1496,7 @@ find_best_icon (NolphinIconContainer *container,
 	for (p = container->details->icons; p != NULL; p = p->next) {
 		candidate = p->data;
 
-		if (candidate != start_icon) {
+		if (candidate != start_icon && !candidate->is_folded) {
 			if ((* function) (container, start_icon, best, candidate, data)) {
 				best = candidate;
 			}
@@ -1517,7 +1518,7 @@ find_best_selected_icon (NolphinIconContainer *container,
 	for (p = container->details->icons; p != NULL; p = p->next) {
 		candidate = p->data;
 
-		if (candidate != start_icon && candidate->is_selected) {
+		if (candidate != start_icon && candidate->is_selected && !candidate->is_folded) {
 			if ((* function) (container, start_icon, best, candidate, data)) {
 				best = candidate;
 			}
@@ -2770,6 +2771,10 @@ finalize (GObject *object)
 	g_hash_table_destroy (details->icon_set);
 	details->icon_set = NULL;
 
+	nolphin_icon_container_clear_group_headers (NOLPHIN_ICON_CONTAINER (object));
+	g_array_free (details->group_headers, TRUE);
+	g_hash_table_destroy (details->collapsed_groups);
+
 	g_free (details->font);
 	g_free (details->filter_highlight_text);
 
@@ -2984,6 +2989,8 @@ style_updated (GtkWidget *widget)
 	}
 }
 
+static gboolean handle_group_header_press (NolphinIconContainer *container, GdkEventButton *event);
+
 static gboolean
 button_press_event (GtkWidget *widget,
 		    GdkEventButton *event)
@@ -3006,6 +3013,10 @@ button_press_event (GtkWidget *widget,
            gtk_widget_hide (container->details->search_window);
            gtk_entry_set_text (GTK_ENTRY (container->details->search_entry), "");
        }
+
+	if (handle_group_header_press (container, event)) {
+		return TRUE;
+	}
 
 	if (event->type == GDK_2BUTTON_PRESS || event->type == GDK_3BUTTON_PRESS) {
 		/* We use our own double-click detection. */
@@ -3833,6 +3844,9 @@ nolphin_icon_container_search_iter (NolphinIconContainer *container,
 	count = 0;
 	for (p = container->details->icons; p != NULL && count != n; p = p->next) {
 		icon = p->data;
+		if (icon->is_folded) {
+			continue;
+		}
 		nolphin_icon_container_get_icon_text (container, icon->data, &name,
 						       NULL, NULL, NULL, TRUE);
 
@@ -4389,13 +4403,349 @@ popup_menu (GtkWidget *widget)
 	return TRUE;
 }
 
+/* ---- Gruppieren nach: Überschriften zwischen den Symbolen ---- */
+
+#define GROUP_ARROW_SIZE 16
+#define GROUP_ARROW_PAD 4
+#define GROUP_TEXT_START (GROUP_ARROW_PAD + GROUP_ARROW_SIZE + 6)
+
+static void
+draw_group_headers (NolphinIconContainer *container, cairo_t *cr)
+{
+	GtkWidget *widget;
+	GtkStyleContext *context;
+	GdkRGBA color, line_color;
+	EelCanvas *canvas;
+	int scale;
+	guint i;
+
+	if (container->details->group_headers->len == 0) {
+		return;
+	}
+
+	widget = GTK_WIDGET (container);
+	canvas = EEL_CANVAS (container);
+	scale = gtk_widget_get_scale_factor (widget);
+	context = gtk_widget_get_style_context (widget);
+	gtk_style_context_get_color (context, gtk_style_context_get_state (context), &color);
+	line_color = color;
+	line_color.alpha = 0.2;
+
+	for (i = 0; i < container->details->group_headers->len; i++) {
+		NolphinIconGroupHeader *header;
+		GtkIconInfo *info;
+		PangoLayout *layout;
+		PangoAttrList *attrs;
+		char *text;
+		double x0, y0, x1, y1, mid, line_x;
+		int text_width, text_height;
+
+		header = &g_array_index (container->details->group_headers, NolphinIconGroupHeader, i);
+		eel_canvas_w2c_d (canvas, header->x, header->y, &x0, &y0);
+		eel_canvas_w2c_d (canvas, header->x + header->width, header->y + header->height, &x1, &y1);
+		mid = floor ((y0 + y1) / 2);
+
+		info = gtk_icon_theme_lookup_icon_for_scale (gtk_icon_theme_get_default (),
+							     header->collapsed ?
+							     "pan-end-symbolic" : "pan-down-symbolic",
+							     GROUP_ARROW_SIZE, scale,
+							     GTK_ICON_LOOKUP_FORCE_SIZE);
+		if (info != NULL) {
+			GdkPixbuf *arrow;
+
+			/* symbolic theme icon in the theme's text colour */
+			arrow = gtk_icon_info_load_symbolic_for_context (info, context, NULL, NULL);
+			if (arrow != NULL) {
+				cairo_surface_t *surface;
+
+				surface = gdk_cairo_surface_create_from_pixbuf (arrow, scale, NULL);
+				cairo_set_source_surface (cr, surface, x0 + GROUP_ARROW_PAD,
+							  mid - GROUP_ARROW_SIZE / 2);
+				cairo_paint (cr);
+				cairo_surface_destroy (surface);
+				g_object_unref (arrow);
+			}
+			g_object_unref (info);
+		}
+
+		/* Translators: group header, e.g. "Heute (5)" */
+		text = g_strdup_printf (_("%s (%u)"), header->label, header->count);
+		layout = gtk_widget_create_pango_layout (widget, text);
+		attrs = pango_attr_list_new ();
+		pango_attr_list_insert (attrs, pango_attr_weight_new (PANGO_WEIGHT_BOLD));
+		pango_layout_set_attributes (layout, attrs);
+		pango_attr_list_unref (attrs);
+		pango_layout_get_pixel_size (layout, &text_width, &text_height);
+
+		gdk_cairo_set_source_rgba (cr, &color);
+		cairo_move_to (cr, x0 + GROUP_TEXT_START, mid - text_height / 2);
+		pango_cairo_show_layout (cr, layout);
+		g_object_unref (layout);
+		g_free (text);
+
+		line_x = x0 + GROUP_TEXT_START + text_width + 10;
+		if (line_x < x1 - GROUP_ARROW_PAD) {
+			gdk_cairo_set_source_rgba (cr, &line_color);
+			cairo_set_line_width (cr, 1.0);
+			cairo_move_to (cr, line_x, mid + 0.5);
+			cairo_line_to (cr, x1 - GROUP_ARROW_PAD, mid + 0.5);
+			cairo_stroke (cr);
+		}
+	}
+}
+
 static void
 draw_canvas_background (EelCanvas *canvas,
                         cairo_t   *cr)
 {
     /* Don't chain up to the parent to avoid clearing and redrawing.
      * This is overridden by nolphin-icon-view-grid-container. */
-    return;
+    draw_group_headers (NOLPHIN_ICON_CONTAINER (canvas), cr);
+}
+
+static void
+group_header_clear (NolphinIconGroupHeader *header)
+{
+	g_free (header->label);
+	header->label = NULL;
+}
+
+void
+nolphin_icon_container_clear_group_headers (NolphinIconContainer *container)
+{
+	guint i;
+
+	for (i = 0; i < container->details->group_headers->len; i++) {
+		group_header_clear (&g_array_index (container->details->group_headers,
+						    NolphinIconGroupHeader, i));
+	}
+	g_array_set_size (container->details->group_headers, 0);
+	gtk_widget_queue_draw (GTK_WIDGET (container));
+}
+
+void
+nolphin_icon_container_add_group_header (NolphinIconContainer *container,
+					 const char *label,
+					 guint count,
+					 double x, double y,
+					 double width, double height)
+{
+	NolphinIconGroupHeader header;
+
+	header.label = g_strdup (label);
+	header.count = count;
+	header.collapsed = nolphin_icon_container_group_is_collapsed (container, label);
+	header.x = x;
+	header.y = y;
+	header.width = width;
+	header.height = height;
+	g_array_append_val (container->details->group_headers, header);
+}
+
+void
+nolphin_icon_container_set_grouped (NolphinIconContainer *container, gboolean grouped)
+{
+	GList *p;
+
+	g_return_if_fail (NOLPHIN_IS_ICON_CONTAINER (container));
+
+	container->details->grouped = grouped;
+	if (!grouped) {
+		nolphin_icon_container_clear_group_headers (container);
+		for (p = container->details->icons; p != NULL; p = p->next) {
+			NolphinIcon *icon = p->data;
+
+			if (icon->is_folded) {
+				icon->is_folded = FALSE;
+				eel_canvas_item_show (EEL_CANVAS_ITEM (icon->item));
+			}
+		}
+	}
+	/* re-sort without forcing auto layout on a hand-arranged folder */
+	container->details->needs_resort = TRUE;
+	nolphin_icon_container_redo_layout (container);
+}
+
+gboolean
+nolphin_icon_container_get_grouped (NolphinIconContainer *container)
+{
+	return container->details->grouped &&
+	       container->details->auto_layout &&
+	       NOLPHIN_ICON_CONTAINER_GET_CLASS (container)->get_icon_group != NULL &&
+	       !container->details->is_desktop;
+}
+
+char *
+nolphin_icon_container_get_icon_group (NolphinIconContainer *container, NolphinIcon *icon)
+{
+	if (!nolphin_icon_container_get_grouped (container)) {
+		return NULL;
+	}
+
+	return NOLPHIN_ICON_CONTAINER_GET_CLASS (container)->get_icon_group (container, icon->data);
+}
+
+gboolean
+nolphin_icon_container_group_is_collapsed (NolphinIconContainer *container, const char *label)
+{
+	return label != NULL &&
+	       g_hash_table_contains (container->details->collapsed_groups, label);
+}
+
+void
+nolphin_icon_container_forget_collapsed_groups (NolphinIconContainer *container)
+{
+	g_hash_table_remove_all (container->details->collapsed_groups);
+}
+
+/* A folded group's icons leave the selection, so nothing unseen gets
+ * copied or deleted. */
+static gboolean
+unselect_folded_icons (NolphinIconContainer *container)
+{
+	gboolean changed;
+	GList *p;
+
+	changed = FALSE;
+	for (p = container->details->icons; p != NULL; p = p->next) {
+		NolphinIcon *icon = p->data;
+		char *label;
+
+		if (!icon->is_selected) {
+			continue;
+		}
+		label = nolphin_icon_container_get_icon_group (container, icon);
+		if (nolphin_icon_container_group_is_collapsed (container, label)) {
+			changed |= icon_set_selected (container, icon, FALSE);
+		}
+		g_free (label);
+	}
+
+	return changed;
+}
+
+static void
+set_group_collapsed (NolphinIconContainer *container, const char *label, gboolean collapsed)
+{
+	if (collapsed) {
+		g_hash_table_add (container->details->collapsed_groups, g_strdup (label));
+	} else {
+		g_hash_table_remove (container->details->collapsed_groups, label);
+	}
+}
+
+static void
+refold_groups (NolphinIconContainer *container)
+{
+	if (unselect_folded_icons (container)) {
+		g_signal_emit (container, signals[SELECTION_CHANGED], 0);
+	}
+	nolphin_icon_container_redo_layout (container);
+	gtk_widget_queue_draw (GTK_WIDGET (container));
+}
+
+void
+nolphin_icon_container_set_all_groups_collapsed (NolphinIconContainer *container, gboolean collapsed)
+{
+	guint i;
+
+	g_return_if_fail (NOLPHIN_IS_ICON_CONTAINER (container));
+
+	for (i = 0; i < container->details->group_headers->len; i++) {
+		set_group_collapsed (container,
+				     g_array_index (container->details->group_headers,
+						    NolphinIconGroupHeader, i).label,
+				     collapsed);
+	}
+	refold_groups (container);
+}
+
+static NolphinIconGroupHeader *
+group_header_at (NolphinIconContainer *container, GdkEventButton *event, double *world_x)
+{
+	double wx, wy;
+	guint i;
+
+	if (!nolphin_icon_container_get_grouped (container)) {
+		return NULL;
+	}
+
+	eel_canvas_window_to_world (EEL_CANVAS (container), event->x, event->y, &wx, &wy);
+	for (i = 0; i < container->details->group_headers->len; i++) {
+		NolphinIconGroupHeader *header;
+
+		header = &g_array_index (container->details->group_headers, NolphinIconGroupHeader, i);
+		if (wx >= header->x && wx <= header->x + header->width &&
+		    wy >= header->y && wy <= header->y + header->height) {
+			*world_x = wx;
+			return header;
+		}
+	}
+
+	return NULL;
+}
+
+/* A left click on a group header: a folded group opens wherever it is
+ * clicked; on an open one the arrow folds it and the text selects its
+ * icons (Ctrl adds them to the selection), as in Windows Explorer. */
+static gboolean
+handle_group_header_press (NolphinIconContainer *container, GdkEventButton *event)
+{
+	NolphinIconGroupHeader *header;
+	gboolean changed;
+	double wx;
+	char *label;
+	GList *p;
+
+	if (event->button != 1) {
+		return FALSE;
+	}
+
+	header = group_header_at (container, event, &wx);
+	if (header == NULL) {
+		return FALSE;
+	}
+
+	if (event->type != GDK_BUTTON_PRESS) {
+		return TRUE;
+	}
+
+	if (!gtk_widget_has_focus (GTK_WIDGET (container))) {
+		gtk_widget_grab_focus (GTK_WIDGET (container));
+	}
+
+	label = g_strdup (header->label);
+
+	if (header->collapsed || wx < header->x + GROUP_TEXT_START) {
+		set_group_collapsed (container, label, !header->collapsed);
+		refold_groups (container);
+		g_free (label);
+		return TRUE;
+	}
+
+	changed = FALSE;
+	for (p = container->details->icons; p != NULL; p = p->next) {
+		NolphinIcon *icon = p->data;
+		char *icon_label;
+		gboolean in_group;
+
+		icon_label = nolphin_icon_container_get_icon_group (container, icon);
+		in_group = g_strcmp0 (icon_label, label) == 0;
+		g_free (icon_label);
+
+		if (in_group) {
+			changed |= icon_set_selected (container, icon, TRUE);
+		} else if ((event->state & GDK_CONTROL_MASK) == 0) {
+			changed |= icon_set_selected (container, icon, FALSE);
+		}
+	}
+	g_free (label);
+
+	if (changed) {
+		g_signal_emit (container, signals[SELECTION_CHANGED], 0);
+	}
+
+	return TRUE;
 }
 
 static AtkObject *
@@ -4936,6 +5286,8 @@ nolphin_icon_container_init (NolphinIconContainer *container)
 	details = g_new0 (NolphinIconContainerDetails, 1);
 
 	details->icon_set = g_hash_table_new (g_direct_hash, g_direct_equal);
+	details->group_headers = g_array_new (FALSE, TRUE, sizeof (NolphinIconGroupHeader));
+	details->collapsed_groups = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
 	details->layout_timestamp = UNDEFINED_TIME;
 	details->zoom_level = NOLPHIN_ZOOM_LEVEL_STANDARD;
 
@@ -6167,7 +6519,7 @@ nolphin_icon_container_select_all (NolphinIconContainer *container)
 	for (p = container->details->icons; p != NULL; p = p->next) {
 		icon = p->data;
 
-		selection_changed |= icon_set_selected (container, icon, TRUE);
+		selection_changed |= icon_set_selected (container, icon, !icon->is_folded);
 	}
 
 	if (selection_changed) {

@@ -15,16 +15,21 @@ Die Grundfunktionen sind die, die du von einem Dateimanager erwartest. Was Nolph
 
 ## Gruppieren nach
 
-In der Listenansicht teilt **Ansicht ▸ Gruppieren nach** die Dateien in Gruppen auf. Jede Gruppe beginnt mit einer fetten Überschrift samt Anzahl, zum Beispiel „Heute (4)“. Du findest den Eintrag auch im Rechtsklick-Menü auf einer freien Stelle.
+Im Band unter **Ansicht ▸ Gruppieren** teilst du die Dateien in Gruppen auf, so wie im Windows-Explorer. Jede Gruppe beginnt mit einer fetten Überschrift samt Anzahl, zum Beispiel „Heute (4)“. Das geht in der Listen-, Symbol- und Kompaktansicht. Du findest die Wahl auch im Rechtsklick-Menü auf einer freien Stelle.
 
 | Gruppieren nach | Gruppen |
 | --------------- | ------- |
-| Änderungsdatum | Heute, Gestern, Diese Woche, Diesen Monat, Dieses Jahr, Älter |
+| Änderungsdatum | Heute, Gestern, Diese Woche, Letzte Woche, Diesen Monat, Letzten Monat, Dieses Jahr, Letztes Jahr, Älter |
 | Anfangsbuchstabe | A bis Z, 0-9 und # |
-| Größe | Ordner, Winzig, Klein, Mittel, Groß |
+| Größe | Ordner, Leer, Sehr klein (unter 16 KB), Klein (bis 1 MB), Mittel (bis 128 MB), Groß (bis 1 GB), Sehr groß (bis 4 GB), Riesig |
 | Typ | Ordner, danach je Dateityp |
 
-Innerhalb einer Gruppe sortierst du wie gewohnt über die Spaltenköpfe. Nolphin merkt sich die Gruppierung für jeden Ordner einzeln, so kannst du etwa nur den Ordner Downloads nach Datum gruppieren. **Keine Gruppierung** oder „Ansicht auf Vorgaben zurücksetzen“ schaltet sie wieder aus. In der Symbol- und Kompaktansicht gibt es das Gruppieren noch nicht.
+- Ein Klick auf den **Pfeil** vor einer Überschrift klappt die Gruppe ein oder aus. Eingeklappte Gruppen zeigen nur noch ihre Überschrift.
+- Ein Klick auf den **Namen** der Gruppe wählt alle ihre Dateien aus, mit Strg kommen sie zur bisherigen Auswahl dazu.
+- Mit der Tastatur klappen **Links** und **Rechts** die Gruppe ein und aus, auf der die Markierung steht.
+- **Alle Gruppen einklappen** und **Alle Gruppen ausklappen** stehen unter Ansicht ▸ Gruppieren.
+
+Innerhalb einer Gruppe sortierst du wie gewohnt. Nolphin merkt sich die Gruppierung für jeden Ordner einzeln. Der Ordner **Downloads** ist von Anfang an nach Datum gruppiert. **Keine Gruppierung** oder „Ansicht auf Vorgaben zurücksetzen“ schaltet sie wieder aus.
 
 ## Kopieren, Verschieben, Löschen
 
@@ -48,7 +53,7 @@ Bearbeiten ▸ **Zwischenablage als Datei einfügen** speichert, was gerade in d
 
 ## Netzwerk
 
-Über Datei ▸ „Mit Server verbinden …“ bindest du Netzwerkorte ein. Nolphin nutzt dafür GVfs. Welche Dienste auf deinem System zur Verfügung stehen, etwa SMB, SFTP, FTP oder WebDAV, zeigt Hilfe ▸ Diagnose ▸ Systeminformationen.
+Über **Teilen ▸ Mit Server verbinden** im Band (oder ☰ Menü ▸ Mit Server verbinden …) bindest du Netzwerkorte ein. Das Formular öffnet sich rechts im Arbeitsbereich, der Server danach im selben Fenster. Nolphin nutzt dafür GVfs. Welche Dienste auf deinem System zur Verfügung stehen, etwa SMB, SFTP, FTP oder WebDAV, zeigt Hilfe ▸ Diagnose ▸ Systeminformationen.
 
 ## Gehe zu
 

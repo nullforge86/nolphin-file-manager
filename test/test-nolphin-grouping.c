@@ -157,8 +157,8 @@ check_size_grouping (void)
 
 	g_file_set_contents (tiny_path, "just a few bytes", -1, NULL);
 
-	/* 200 KB - lands in the "Small (under 10 MB)" bucket, clear of the
-	 * 100 KB tiny/small boundary. */
+	/* 200 KB - lands in the "Klein (16 KB bis 1 MB)" bucket, clear of
+	 * both boundaries. */
 	filler = g_strnfill (200 * 1024, 'x');
 	g_file_set_contents (big_path, filler, 200 * 1024, NULL);
 	g_free (filler);
@@ -180,13 +180,13 @@ check_size_grouping (void)
 	g_free (key);
 
 	key = nolphin_file_get_group_key (tiny, NOLPHIN_FILE_SORT_BY_SIZE);
-	if (strstr (key, "Winzig") == NULL) {
+	if (strstr (key, "Sehr klein") == NULL) {
 		fail ("expected a 17-byte file to land in the 'Tiny' size bucket");
 	}
 	g_free (key);
 
 	key = nolphin_file_get_group_key (big, NOLPHIN_FILE_SORT_BY_SIZE);
-	if (strstr (key, "Klein") == NULL) {
+	if (!g_str_has_prefix (key, "Klein")) {
 		fail ("expected a 200 KB file to land in the 'Small' size bucket");
 	}
 	g_free (key);
@@ -274,6 +274,91 @@ check_mtime_grouping (void)
 	nolphin_file_unref (today);
 }
 
+/* Fester Stichtag: Mittwoch, 20. März 2024, 12:00 Ortszeit. */
+static time_t
+local_time (int year, int month, int day, int hour)
+{
+	struct tm tm = { 0 };
+
+	tm.tm_year = year - 1900;
+	tm.tm_mon = month - 1;
+	tm.tm_mday = day;
+	tm.tm_hour = hour;
+	tm.tm_isdst = -1;
+	return mktime (&tm);
+}
+
+static void
+expect_mtime_label (time_t mtime, time_t now, const char *expected, int expected_order)
+{
+	int order = -1;
+	char *label = nolphin_file_group_label_for_mtime (mtime, now, &order);
+
+	if (g_strcmp0 (label, expected) != 0 || order != expected_order) {
+		char *msg = g_strdup_printf ("date bucket: expected '%s' (%d), got '%s' (%d)",
+					     expected, expected_order, label, order);
+		fail (msg);
+		g_free (msg);
+	}
+	g_free (label);
+}
+
+static void
+expect_size_label (goffset size, const char *prefix, int expected_order)
+{
+	int order = -1;
+	char *label = nolphin_file_group_label_for_size (size, &order);
+
+	if (!g_str_has_prefix (label, prefix) || order != expected_order) {
+		char *msg = g_strdup_printf ("size bucket for %" G_GOFFSET_FORMAT ": expected '%s…' (%d), got '%s' (%d)",
+					     size, prefix, expected_order, label, order);
+		fail (msg);
+		g_free (msg);
+	}
+	g_free (label);
+}
+
+static void
+check_windows_like_buckets (void)
+{
+	time_t now = local_time (2024, 3, 20, 12);   /* Mittwoch */
+
+	expect_mtime_label (local_time (2024, 3, 20, 0), now, "Heute", 0);
+	expect_mtime_label (local_time (2024, 3, 21, 9), now, "Heute", 0);       /* Zukunft */
+	expect_mtime_label (local_time (2024, 3, 19, 23), now, "Gestern", 1);
+	expect_mtime_label (local_time (2024, 3, 18, 8), now, "Diese Woche", 2); /* Montag */
+	expect_mtime_label (local_time (2024, 3, 17, 8), now, "Letzte Woche", 3);/* Sonntag */
+	expect_mtime_label (local_time (2024, 3, 11, 8), now, "Letzte Woche", 3);/* Montag davor */
+	expect_mtime_label (local_time (2024, 3, 10, 8), now, "Diesen Monat", 4);
+	expect_mtime_label (local_time (2024, 3, 1, 8), now, "Diesen Monat", 4);
+	expect_mtime_label (local_time (2024, 2, 29, 8), now, "Letzten Monat", 5);
+	expect_mtime_label (local_time (2024, 1, 31, 8), now, "Dieses Jahr", 6);
+	expect_mtime_label (local_time (2023, 12, 31, 8), now, "Letztes Jahr", 7);
+	expect_mtime_label (local_time (2022, 6, 1, 8), now, "Älter", 8);
+	expect_mtime_label (0, now, "Unbekanntes Datum", 9);
+
+	/* Montag als heute: gestern ist Sonntag, davor beginnt "Letzte Woche" */
+	now = local_time (2024, 3, 18, 12);
+	expect_mtime_label (local_time (2024, 3, 17, 8), now, "Gestern", 1);
+	expect_mtime_label (local_time (2024, 3, 16, 8), now, "Letzte Woche", 3);
+	expect_mtime_label (local_time (2024, 3, 10, 8), now, "Diesen Monat", 4);
+
+	/* Januar: Dezember ist "Letzter Monat", nicht "Letztes Jahr" */
+	now = local_time (2024, 1, 20, 12);
+	expect_mtime_label (local_time (2023, 12, 5, 8), now, "Letzten Monat", 5);
+	expect_mtime_label (local_time (2023, 11, 5, 8), now, "Letztes Jahr", 7);
+
+	expect_size_label (-1, "Unbekannte Größe", 8);
+	expect_size_label (0, "Leer", 1);
+	expect_size_label (1, "Sehr klein", 2);
+	expect_size_label (16 * 1024 - 1, "Sehr klein", 2);
+	expect_size_label (16 * 1024, "Klein", 3);
+	expect_size_label (1024 * 1024, "Mittel", 4);
+	expect_size_label ((goffset) 128 * 1024 * 1024, "Groß", 5);
+	expect_size_label ((goffset) 1024 * 1024 * 1024, "Sehr groß", 6);
+	expect_size_label ((goffset) 4 * 1024 * 1024 * 1024, "Riesig", 7);
+}
+
 static void
 check_invalid_group_type_rejected (void)
 {
@@ -305,6 +390,7 @@ main (int argc, char **argv)
 	check_size_grouping ();
 	check_type_grouping ();
 	check_mtime_grouping ();
+	check_windows_like_buckets ();
 	check_invalid_group_type_rejected ();
 
 	if (exit_code == 0) {

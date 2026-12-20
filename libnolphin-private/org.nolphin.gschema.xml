@@ -934,9 +934,19 @@
       <description>The default width in pixels of the F11 info/preview panel.</description>
     </key>
     <key name="start-with-menu-bar" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Show menu bar in new windows</summary>
-      <description>If set to true, newly opened windows will have the menu bar visible.</description>
+      <description>If set to true, newly opened windows will have the menu bar visible. The ribbon replaces it by default; Alt still shows it for a moment.</description>
+    </key>
+    <key name="show-ribbon" type="b">
+      <default>true</default>
+      <summary>Show the ribbon</summary>
+      <description>If set to true, windows show the ribbon (tabs Start, Teilen, Ansicht, Werkzeuge) above the toolbar.</description>
+    </key>
+    <key name="ribbon-collapsed" type="b">
+      <default>false</default>
+      <summary>Ribbon folded to its tabs</summary>
+      <description>If set to true, the ribbon only shows its tab row until a tab is clicked.</description>
     </key>
     <key name="my-computer-expanded" type="b">
       <default>true</default>

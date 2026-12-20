@@ -78,16 +78,21 @@ struct _NolphinConnectServerDialogDetails {
 };
 
 G_DEFINE_TYPE (NolphinConnectServerDialog, nolphin_connect_server_dialog,
-	       GTK_TYPE_DIALOG)
+	       GTK_TYPE_BOX)
+
+enum {
+	FINISHED,
+	LAST_SIGNAL
+};
+
+static guint signals[LAST_SIGNAL];
 
 static void sensitive_entry_changed_callback (GtkEditable *editable,
 					      GtkWidget *widget);
 static void iconized_entry_changed_cb (GtkEditable *entry,
 				       NolphinConnectServerDialog *dialog);
+static void connect_dialog_finish (NolphinConnectServerDialog *dialog);
 
-enum {
-	RESPONSE_CONNECT
-};
 
 struct MethodInfo {
 	const char *scheme;
@@ -466,7 +471,7 @@ display_location_async_cb (GObject *source,
 		connect_dialog_set_info_bar_error (dialog, error);
 		g_error_free (error);
 	} else {
-		gtk_widget_destroy (GTK_WIDGET (dialog));
+		connect_dialog_finish (dialog);
 	}
 }
 
@@ -491,7 +496,8 @@ mount_enclosing_ready_cb (GObject *source,
 								       display_location_async_cb, NULL);
 	} else {
 		if (dialog->details->should_destroy) {
-			gtk_widget_destroy (GTK_WIDGET (dialog));
+			/* abgebrochen: das Formular ist schon zurückgesetzt */
+			dialog->details->should_destroy = FALSE;
 		} else {
 			connect_dialog_set_info_bar_error (dialog, error);
 		}
@@ -672,32 +678,30 @@ connect_dialog_abort_mount_operation (NolphinConnectServerDialog *dialog)
 }
 
 static void
-connect_dialog_destroy (NolphinConnectServerDialog *dialog)
+on_cancel_clicked (GtkButton *button, NolphinConnectServerDialog *dialog)
 {
+	/* Ein laufender Verbindungsaufbau meldet sich danach noch einmal
+	 * (abgebrochen) - das soll dann keine Fehlermeldung zeigen. */
 	if (connect_dialog_abort_mount_operation (dialog)) {
 		dialog->details->should_destroy = TRUE;
-		gtk_widget_hide (GTK_WIDGET (dialog));
-	} else {
-		gtk_widget_destroy (GTK_WIDGET (dialog));
 	}
+
+	connect_dialog_finish (dialog);
 }
 
 static void
-connect_dialog_response_cb (NolphinConnectServerDialog *dialog,
-			    int response_id,
-			    gpointer data)
+on_connect_clicked (GtkButton *button, NolphinConnectServerDialog *dialog)
 {
-	switch (response_id) {
-	case RESPONSE_CONNECT:
+	connect_to_server_or_finish_fill (dialog);
+}
+
+/* Enter in einem Feld wirkt wie "Verbinden" (früher: Standardknopf des
+ * Dialogs). */
+static void
+on_entry_activate (GtkEntry *entry, NolphinConnectServerDialog *dialog)
+{
+	if (gtk_widget_is_sensitive (dialog->details->connect_button)) {
 		connect_to_server_or_finish_fill (dialog);
-		break;
-	case GTK_RESPONSE_NONE:
-	case GTK_RESPONSE_DELETE_EVENT:
-	case GTK_RESPONSE_CANCEL:
-		connect_dialog_destroy (dialog);
-		break;
-	default :
-		g_assert_not_reached ();
 	}
 }
 
@@ -731,6 +735,21 @@ connect_dialog_cleanup (NolphinConnectServerDialog *dialog)
 	dialog->details->iconized_entries = NULL;
 
 	dialog->details->last_password_set = FALSE;
+}
+
+/* Zurück zum leeren Formular (Server, Typ und Benutzer bleiben für den
+ * nächsten Versuch stehen, das Passwort nicht) und "finished" melden. */
+static void
+connect_dialog_finish (NolphinConnectServerDialog *dialog)
+{
+	connect_dialog_cleanup (dialog);
+
+	gtk_entry_set_text (GTK_ENTRY (dialog->details->password_entry), "");
+	gtk_widget_set_sensitive (dialog->details->primary_grid, TRUE);
+	sensitive_entry_changed_callback (GTK_EDITABLE (dialog->details->server_entry),
+					  dialog->details->connect_button);
+
+	g_signal_emit (dialog, signals[FINISHED], 0);
 }
 
 
@@ -835,13 +854,10 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	dialog->details = G_TYPE_INSTANCE_GET_PRIVATE (dialog, NOLPHIN_TYPE_CONNECT_SERVER_DIALOG,
 						       NolphinConnectServerDialogDetails);
 
-	content_area = gtk_dialog_get_content_area (GTK_DIALOG (dialog));
+	content_area = GTK_WIDGET (dialog);
 
-	/* set dialog properties */
-	gtk_window_set_title (GTK_WINDOW (dialog), _("Mit Server verbinden"));
-	gtk_container_set_border_width (GTK_CONTAINER (dialog), 6);
+	gtk_orientable_set_orientation (GTK_ORIENTABLE (dialog), GTK_ORIENTATION_VERTICAL);
 	gtk_box_set_spacing (GTK_BOX (content_area), 2);
-	gtk_window_set_resizable (GTK_WINDOW (dialog), FALSE);
 
 	/* create the size group */
 	dialog->details->labels_size_group = gtk_size_group_new (GTK_SIZE_GROUP_HORIZONTAL);
@@ -895,7 +911,7 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	gtk_size_group_add_widget (dialog->details->contents_size_group, hbox);
 
 	dialog->details->server_entry = gtk_entry_new ();
-	gtk_entry_set_activates_default (GTK_ENTRY (dialog->details->server_entry), TRUE);
+	g_signal_connect (dialog->details->server_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
 	gtk_box_pack_start (GTK_BOX (hbox), dialog->details->server_entry, FALSE, FALSE, 0);
 	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->server_entry);
 	gtk_widget_show (dialog->details->server_entry);
@@ -995,7 +1011,7 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
 
 	dialog->details->share_entry = gtk_entry_new ();
-	gtk_entry_set_activates_default (GTK_ENTRY (dialog->details->share_entry), TRUE);
+	g_signal_connect (dialog->details->share_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
 	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->share_entry, label,
 				 GTK_POS_RIGHT, 1, 1);
 	gtk_size_group_add_widget (dialog->details->contents_size_group, dialog->details->share_entry);
@@ -1013,7 +1029,7 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 
 	dialog->details->folder_entry = gtk_entry_new ();
 	gtk_entry_set_text (GTK_ENTRY (dialog->details->folder_entry), "/");
-	gtk_entry_set_activates_default (GTK_ENTRY (dialog->details->folder_entry), TRUE);
+	g_signal_connect (dialog->details->folder_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
 	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->folder_entry, label,
 				 GTK_POS_RIGHT, 1, 1);
 	gtk_size_group_add_widget (dialog->details->contents_size_group, dialog->details->folder_entry);
@@ -1051,7 +1067,7 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	gtk_container_add (GTK_CONTAINER (grid), label);
 
 	dialog->details->domain_entry = gtk_entry_new ();
-	gtk_entry_set_activates_default (GTK_ENTRY (dialog->details->domain_entry), TRUE);
+	g_signal_connect (dialog->details->domain_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
 	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
 	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->domain_entry, label,
 				 GTK_POS_RIGHT, 1, 1);
@@ -1067,7 +1083,7 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
 
 	dialog->details->user_entry = gtk_entry_new ();
-	gtk_entry_set_activates_default (GTK_ENTRY (dialog->details->user_entry), TRUE);
+	g_signal_connect (dialog->details->user_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
 	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->user_entry, label,
 				 GTK_POS_RIGHT, 1, 1);
 	gtk_size_group_add_widget (dialog->details->contents_size_group, dialog->details->user_entry);
@@ -1082,7 +1098,7 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
 
 	dialog->details->password_entry = gtk_entry_new ();
-	gtk_entry_set_activates_default (GTK_ENTRY (dialog->details->password_entry), TRUE);
+	g_signal_connect (dialog->details->password_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
 	gtk_entry_set_visibility (GTK_ENTRY (dialog->details->password_entry), FALSE);
 	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->password_entry, label,
 				 GTK_POS_RIGHT, 1, 1);
@@ -1099,14 +1115,26 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 
 	bind_visibility (dialog, dialog->details->password_entry, checkbox);
 
-	gtk_dialog_add_button (GTK_DIALOG (dialog),
-			       "_Cancel",
-			       GTK_RESPONSE_CANCEL);
-	connect_button = gtk_dialog_add_button (GTK_DIALOG (dialog),
-						_("_Verbinden"),
-						RESPONSE_CONNECT);
-	gtk_dialog_set_default_response (GTK_DIALOG (dialog),
-					 RESPONSE_CONNECT);
+	/* Knöpfe unten rechts, wie früher im Dialog */
+	{
+		GtkWidget *button_box, *cancel_button;
+
+		button_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+		gtk_widget_set_halign (button_box, GTK_ALIGN_END);
+		gtk_widget_set_margin_top (button_box, 12);
+
+		cancel_button = gtk_button_new_with_mnemonic (_("_Abbrechen"));
+		g_signal_connect (cancel_button, "clicked", G_CALLBACK (on_cancel_clicked), dialog);
+		gtk_box_pack_start (GTK_BOX (button_box), cancel_button, FALSE, FALSE, 0);
+
+		connect_button = gtk_button_new_with_mnemonic (_("_Verbinden"));
+		gtk_style_context_add_class (gtk_widget_get_style_context (connect_button), "suggested-action");
+		g_signal_connect (connect_button, "clicked", G_CALLBACK (on_connect_clicked), dialog);
+		gtk_box_pack_start (GTK_BOX (button_box), connect_button, FALSE, FALSE, 0);
+
+		gtk_box_pack_end (GTK_BOX (content_area), button_box, FALSE, FALSE, 0);
+		gtk_widget_show_all (button_box);
+	}
 	dialog->details->connect_button = connect_button;
 
 	g_signal_connect (dialog->details->server_entry, "changed",
@@ -1114,10 +1142,6 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 			  connect_button);
 	sensitive_entry_changed_callback (GTK_EDITABLE (dialog->details->server_entry),
 					  connect_button);
-
-	g_signal_connect (dialog, "response",
-			  G_CALLBACK (connect_dialog_response_cb),
-			  dialog);
 
 	connect_dialog_setup_for_type (dialog);
 }
@@ -1147,6 +1171,13 @@ nolphin_connect_server_dialog_class_init (NolphinConnectServerDialogClass *class
 	oclass = G_OBJECT_CLASS (class);
 	oclass->finalize = nolphin_connect_server_dialog_finalize;
 
+	signals[FINISHED] =
+		g_signal_new ("finished",
+			      G_TYPE_FROM_CLASS (class),
+			      G_SIGNAL_RUN_LAST,
+			      0, NULL, NULL, NULL,
+			      G_TYPE_NONE, 0);
+
 	g_type_class_add_private (class, sizeof (NolphinConnectServerDialogDetails));
 }
 
@@ -1157,12 +1188,13 @@ nolphin_connect_server_dialog_new (NolphinWindow *window)
 
 	dialog = gtk_widget_new (NOLPHIN_TYPE_CONNECT_SERVER_DIALOG, NULL);
 
-	if (window) {
-		gtk_window_set_screen (GTK_WINDOW (dialog),
-				       gtk_window_get_screen (GTK_WINDOW (window)));
-	}
-
 	return dialog;
+}
+
+void
+nolphin_connect_server_dialog_focus (NolphinConnectServerDialog *self)
+{
+	gtk_widget_grab_focus (self->details->server_entry);
 }
 
 gboolean
