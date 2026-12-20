@@ -73,6 +73,11 @@ struct _NolphinPreview
     gulong changed_handler_id;
     gulong deep_count_handler_id;
 
+    /* Die Datei, deren Bewertung, Tags und Kommentar gerade in den
+     * Eingabefeldern stehen. Nur solange sie gleich bleibt, darf ein
+     * Feld, in dem getippt wird, unangetastet bleiben. */
+    NolphinFile *meta_file;
+
     /* 3D/CAD metadata for watched_file, filled in asynchronously
      * (nolphin_cad_get_info_async runs a background thread - see
      * nolphin-cad.c). cad_info_file marks which file the two fields
@@ -131,12 +136,20 @@ clear_text_state (NolphinPreview *preview)
     gtk_widget_hide (preview->text_scrolled);
 }
 
+static void save_tags (NolphinPreview *preview);
+static void save_comment (NolphinPreview *preview);
+
 static void
 stop_watching_file (NolphinPreview *preview)
 {
     if (preview->watched_file == NULL) {
         return;
     }
+
+    /* Noch nicht bestätigte Tags und Kommentare gehören zur bisherigen
+     * Datei: vor dem Wechsel dort speichern, nicht bei der nächsten. */
+    save_tags (preview);
+    save_comment (preview);
 
     if (preview->changed_handler_id != 0) {
         g_signal_handler_disconnect (preview->watched_file, preview->changed_handler_id);
@@ -501,28 +514,38 @@ meta_entry_focus_out_cb (GtkWidget *widget, GdkEvent *event, gpointer user_data)
     return FALSE;
 }
 
-/* Gleicht Sterne/Tags/Kommentar mit den Metadaten von @file ab; ein
- * gerade fokussiertes Eingabefeld wird nicht überschrieben. */
+/* Gleicht Sterne/Tags/Kommentar mit den Metadaten von @file ab. Ein
+ * gerade fokussiertes Eingabefeld wird nur bei derselben Datei nicht
+ * überschrieben; bei einer anderen Datei zeigt es deren Angaben. */
 static void
 refresh_meta_box (NolphinPreview *preview, NolphinFile *file)
 {
     gchar *text;
+    gboolean same_file;
 
     if (file == NULL) {
+        g_clear_pointer (&preview->meta_file, nolphin_file_unref);
         gtk_widget_hide (preview->meta_box);
         return;
+    }
+
+    same_file = (file == preview->meta_file);
+    if (!same_file) {
+        nolphin_file_ref (file);
+        g_clear_pointer (&preview->meta_file, nolphin_file_unref);
+        preview->meta_file = file;
     }
 
     preview->meta_updating = TRUE;
 
     update_rating_buttons (preview, nolphin_file_get_rating (file));
 
-    if (!gtk_widget_has_focus (preview->tags_entry)) {
+    if (!same_file || !gtk_widget_has_focus (preview->tags_entry)) {
         text = tags_to_string (file);
         gtk_entry_set_text (GTK_ENTRY (preview->tags_entry), text);
         g_free (text);
     }
-    if (!gtk_widget_has_focus (preview->comment_entry)) {
+    if (!same_file || !gtk_widget_has_focus (preview->comment_entry)) {
         text = nolphin_file_get_comment (file);
         gtk_entry_set_text (GTK_ENTRY (preview->comment_entry), text);
         g_free (text);
@@ -900,6 +923,7 @@ nolphin_preview_dispose (GObject *object)
     NolphinPreview *preview = NOLPHIN_PREVIEW (object);
 
     stop_watching_file (preview);
+    g_clear_pointer (&preview->meta_file, nolphin_file_unref);
 
     G_OBJECT_CLASS (nolphin_preview_parent_class)->dispose (object);
 }

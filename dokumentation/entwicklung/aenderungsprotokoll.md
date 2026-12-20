@@ -323,6 +323,13 @@ Unter TEST steht nur, was tatsächlich ausgeführt wurde: **Meson** = automatisc
 - WARUM: Die Menüleiste ist durch das Registerband ersetzt; Bilder und Menüwege stimmten nicht mehr.
 - TEST: Linkprüfung über alle Markdown-Dateien (0 Fehler, kein Bild ohne Verweis); Installation in ein Testverzeichnis (Hilfe und Bilder liegen unter `share/nolphin/help`); Meson: alle Tests; GUI: F1-Hilfe im Entwicklungsstand (Themenliste, Bilder, Sprung über einen Themen-Link).
 
+## Info-Panel: Tags und Kommentar bei der richtigen Datei
+- REQUIREMENT: Tags und Kommentar gehören zu der Datei, bei der sie eingegeben wurden.
+- DATEI: `src/nolphin-preview.c`.
+- ÄNDERUNG: Wechselt die Auswahl, während in Tags oder Kommentar getippt wird, speichert das Panel die Eingabe zuerst bei der bisherigen Datei. Danach zeigen beide Felder die Angaben der neuen Datei; nur bei derselben Datei bleibt ein Feld, in dem getippt wird, unangetastet.
+- WARUM: Vorher blieb der getippte Text beim Wechsel stehen und wurde beim Verlassen des Feldes bei der neu gewählten Datei oder dem Ordner gespeichert.
+- TEST: Meson: alle Tests. GUI: Kommentar bei einer Datei tippen und ohne Eingabetaste eine andere Datei wählen (Feld leer, Kommentar bei der ersten Datei gespeichert, nicht bei der zweiten); dasselbe mit Tags und Wechsel zum Ordner.
+
 ---
 
 [Zurück zur README](../../README.md)
