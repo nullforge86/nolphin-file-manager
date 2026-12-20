@@ -7,7 +7,7 @@ Nolphin übernimmt alles, was Nemo kann, und legt einiges obendrauf. Die Tabelle
 | Bereich | Nemo | Nolphin |
 | ------- | :--: | :-----: |
 | Klassische Dateiverwaltung, Reiter, geteilte Ansicht | ✓ | ✓ |
-| Eingebautes Terminal | über die Erweiterung nemo-terminal | ✓ im Arbeitsbereich, mit Reitern |
+| Eingebautes Terminal | über die Erweiterung nemo-terminal | ✓ im eigenen Fenster (F4), mit Reitern |
 | Rechter Arbeitsbereich mit Panels | – | ✓ |
 | Archive im Panel, Archiv-Manager | – | ✓ |
 | DEB-Paket-Ersteller | – | ✓ |

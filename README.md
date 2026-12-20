@@ -2,7 +2,7 @@
 
 # Nolphin
 
-**Ein Linux-Dateimanager für Linux Mint Cinnamon, der auch unter XFCE und MATE läuft. Rechts neben den Dateien sitzt ein fester Arbeitsbereich für Vorschau, Eigenschaften, Archive, Terminal, Git und Paketbau.**
+**Ein Linux-Dateimanager für Linux Mint Cinnamon, der auch unter XFCE und MATE läuft. Rechts neben den Dateien sitzt ein fester Arbeitsbereich für Vorschau, Eigenschaften, Archive, Git und Paketbau, dazu kommt ein eingebautes Terminal im eigenen Fenster.**
 
 Nolphin ist aus Nemo 6.7.7 entstanden (GTK3, C11), komplett in Nolphin umbenannt und um eigene Funktionen erweitert. Die Grundidee ist einfach: Die Dateiansicht bleibt stehen, und das Werkzeug, das du gerade brauchst, öffnet sich rechts daneben. Zusätzliche Fenster gibt es dafür nicht.
 
@@ -32,13 +32,15 @@ env GSETTINGS_SCHEMA_DIR="$(pwd)/build/libnolphin-private" \
     ./build/src/nolphin
 ```
 
-**F11** blendet den Arbeitsbereich ein, **F4** das Terminal. Der Arbeitsbereich ist mindestens 400 Pixel breit, am Anfang 480. Du kannst ihn am Teiler breiter ziehen, Nolphin merkt sich die Breite.
+**F11** blendet den Arbeitsbereich ein, **F4** das Terminal-Fenster. Der Arbeitsbereich ist mindestens 400 Pixel breit, am Anfang 480. Du kannst ihn am Teiler breiter ziehen, Nolphin merkt sich die Breite.
 
 Voraussetzungen, Installation, Debian-Paket und Tests stehen in [Bauen und Installieren](docs/bauen-und-installieren.md).
 
 ## Was Nolphin kann
 
-* **Arbeitsbereich (F11):** Vorschau, Eigenschaften, Archive, Terminal, Git, DEB-Ersteller, Massenumbenennung und die Werkzeuge weiter unten öffnen sich alle an derselben Stelle rechts neben den Dateien.
+* **Arbeitsbereich (F11):** Vorschau, Eigenschaften, Archive, Git, DEB-Ersteller, Massenumbenennung und die Werkzeuge weiter unten öffnen sich alle an derselben Stelle rechts neben den Dateien.
+* **Terminal (F4):** ein eigenes Fenster mit VTE-Terminal im aktuellen Ordner, auf Wunsch mit mehreren Reitern.
+* **Gruppieren nach:** In der Listenansicht teilt Ansicht ▸ Gruppieren nach die Dateien in Gruppen mit Überschrift auf, etwa Heute, Gestern, Diese Woche, Diesen Monat, Dieses Jahr und Älter. Nolphin merkt sich die Wahl pro Ordner.
 * **GID-Projekte:** Lokale Projektordner stehen in der Seitenleiste. Ein Klick zeigt die `README.md` rechts an, so wie GitHub sie darstellt, mit Tabellen, Aufgabenlisten, Bildern und aufklappbaren Abschnitten. Links auf andere Markdown-Dateien im Projekt lassen sich wie auf GitHub durchklicken. Alles bleibt auf deinem Rechner.
 * **Vorschau mit Medieninfos:** Bilder, PDF (Titel, Autor, Seiten, Seitengröße), Video und Audio (Dauer, Codec, Auflösung, Bildrate, Kanäle).
 * **Metadaten:** Sterne, Tags und einen Kommentar vergibst du direkt im Info-Panel.

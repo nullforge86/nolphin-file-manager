@@ -480,6 +480,11 @@ gboolean                nolphin_file_attribute_slow_sort               (const gc
 gboolean                nolphin_file_sort_type_is_valid_group_type      (NolphinFileSortType             group_type);
 char *                  nolphin_file_get_group_key                     (NolphinFile                   *file,
 									 NolphinFileSortType             group_type);
+/* Like nolphin_file_get_group_key(), but also hands back the group's
+ * rank (*out_order); groups sort by rank first, then by label. */
+char *                  nolphin_file_get_group_key_with_order          (NolphinFile                   *file,
+									 NolphinFileSortType             group_type,
+									 int                            *out_order);
 int                     nolphin_file_compare_for_group                 (NolphinFile                   *file_1,
 									 NolphinFile                   *file_2,
 									 NolphinFileSortType             group_type);

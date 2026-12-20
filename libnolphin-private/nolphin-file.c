@@ -3866,6 +3866,17 @@ nolphin_file_get_group_key (NolphinFile *file, NolphinFileSortType group_type)
 	return group_key_for_type_internal (file, group_type, &order);
 }
 
+char *
+nolphin_file_get_group_key_with_order (NolphinFile *file, NolphinFileSortType group_type, int *out_order)
+{
+	int order;
+
+	g_return_val_if_fail (nolphin_file_sort_type_is_valid_group_type (group_type), NULL);
+
+	order = 0;
+	return group_key_for_type_internal (file, group_type, out_order != NULL ? out_order : &order);
+}
+
 int
 nolphin_file_compare_for_group (NolphinFile *file_1, NolphinFile *file_2, NolphinFileSortType group_type)
 {

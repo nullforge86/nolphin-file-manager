@@ -6,6 +6,17 @@
 
 Das meiste hier kommt aus Nemo: Reiter, geteilte Ansicht (F3), Symbol-, Listen- und Kompaktansicht, Kopieren und Verschieben mit Pause und Abbruch, Rückgängig und Wiederholen, Papierkorb, Ziehen und Ablegen, Zugriffsrechte und Netzwerkzugriff über GVfs (SMB, NFS, HTTP, HTTPS). Archiv- und Git-Vorgänge erscheinen im selben Fortschrittsfenster wie Kopiervorgänge.
 
+**Gruppieren nach.** In der Listenansicht teilt **Ansicht ▸ Gruppieren nach** (auch im Rechtsklick-Menü auf freier Fläche) die Dateien in Gruppen mit fetter Überschrift und Anzahl auf:
+
+| Gruppieren nach | Gruppen |
+| --------------- | ------- |
+| Änderungsdatum | Heute, Gestern, Diese Woche (letzte 7 Tage), Diesen Monat, Dieses Jahr, Älter |
+| Anfangsbuchstabe | A bis Z, 0-9, # für alles andere |
+| Größe | Ordner, Winzig (unter 100 KB), Klein (unter 10 MB), Mittel (unter 1 GB), Groß |
+| Typ | Ordner, danach je Dateityp |
+
+Innerhalb einer Gruppe gilt die normale Sortierung der Spalten. Die Wahl gilt pro Ordner und bleibt gespeichert, „Ansicht auf Vorgaben zurücksetzen“ schaltet sie wieder aus. Neue, gelöschte und geänderte Dateien landen sofort in der richtigen Gruppe. Die Überschriften lassen sich nicht auswählen. In der Symbol- und Kompaktansicht gibt es das Gruppieren noch nicht.
+
 ## Archive
 
 | Packen und Entpacken | Nur Auslesen und Entpacken (über `7z`) |
@@ -78,7 +89,9 @@ Unter **Gehe zu** findest du Verlauf, häufig besuchte Orte und die offenen Reit
 
 ## Terminal
 
-Das Terminal (F4) öffnet im aktuellen Ordner. Über sein Menü „Terminal“ legst du weitere Reiter an und schließt sie wieder. „Leeren“ (Strg+L) und „Zurücksetzen und leeren“ zeichnen danach den Prompt neu.
+Das Terminal (F4 oder Ansicht ▸ Terminal) öffnet sich in einem eigenen Fenster im aktuellen Ordner. Du kannst es frei verschieben und groß ziehen, der Arbeitsbereich rechts bleibt dabei für Vorschau, Git und Co. frei. Schließt du das Fenster, bleiben Shell, Reiter und Verlauf erhalten: F4 holt es an derselben Stelle zurück. Erst mit dem Dateifenster endet auch das Terminal.
+
+Über sein Menü „Terminal“ legst du weitere Reiter an und schließt sie wieder. „Leeren“ (Strg+L) und „Zurücksetzen und leeren“ zeichnen danach den Prompt neu. Bearbeiten ▸ Einstellungen … öffnet die Terminal-Einstellungen im selben Fenster.
 
 ## Handy-Austausch
 

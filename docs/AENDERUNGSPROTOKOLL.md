@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-Format: REQUIREMENT, DATEI, ÄNDERUNG, WARUM, TEST. Stand: 30. November 2026.
+Format: REQUIREMENT, DATEI, ÄNDERUNG, WARUM, TEST. Stand: 20. Dezember 2026.
 Unter TEST steht nur, was tatsächlich ausgeführt wurde: **Meson** = automatischer Test in `test/`, **GUI** = von Hand in der laufenden Anwendung geprüft.
 
 ## Vorschau und Metadaten
@@ -274,3 +274,16 @@ Unter TEST steht nur, was tatsächlich ausgeführt wurde: **Meson** = automatisc
 - WARUM: Mehrere Seiten beschrieben einen älteren Stand oder widersprachen dem Code.
 - TEST: Links und Bildpfade der Doku per Skript geprüft. Die Hilfe in der laufenden Anwendung nicht angesehen.
 
+## Gruppieren nach (Listenansicht)
+- REQUIREMENT: Dateien in der Listenansicht nach Änderungsdatum (Heute, Gestern, Diese Woche, …), Anfangsbuchstabe, Größe oder Typ gruppieren, wie in Windows Explorer und Dolphin.
+- DATEI: `src/nolphin-list-model.{c,h}`, `src/nolphin-list-view.c`, `gresources/nolphin-list-view-ui.xml`, `libnolphin-private/nolphin-file.{c,h}`, `libnolphin-private/nolphin-metadata.{c,h}`.
+- ÄNDERUNG: Das Listenmodell fügt vor jeder Gruppe eine Überschriftzeile ohne Datei ein („Heute (4)“, fett) und hält sie bei neuen, gelöschten und geänderten Dateien aktuell. Sortiert wird nach Gruppe, dann nach der gewählten Spalte. Menü Ansicht ▸ Gruppieren nach (auch im Rechtsklick-Menü auf freier Fläche), gespeichert pro Ordner als Metadatum `nolphin-list-view-group-by`. Überschriften sind nicht auswählbar, ein Klick darauf wirkt wie ein Klick ins Leere. Die Gruppengrenzen kommen aus der schon vorhandenen Funktion `nolphin_file_get_group_key()`.
+- WARUM: Wunsch aus dem Reddit-Thread zu Nolphin (Downloads-Ordner nach Datum gruppieren). Die Logik war schon da, nur die Oberfläche fehlte.
+- TEST: Meson „test-nolphin-grouping“; GUI: alle vier Gruppierungen, neue/gelöschte/geänderte Datei wechseln live die Gruppe, Alles auswählen lässt Überschriften aus, Wahl bleibt nach Ordnerwechsel erhalten. Symbol- und Kompaktansicht gruppieren noch nicht.
+
+## Terminal im eigenen Fenster
+- REQUIREMENT: Das Terminal in der rechten Leiste hat sich nicht bewährt, es soll wieder ein eigenständiges Fenster sein.
+- DATEI: `src/nolphin-workspace-panel.{c,h}`, `src/nolphin-window.c`.
+- ÄNDERUNG: Die Terminal-Seite (Menüleiste, Reiter, Einstellungen) liegt jetzt in einem eigenen Fenster „Terminal – Nolphin“ statt im Arbeitsbereich. F4 und Ansicht ▸ Terminal blenden es ein und aus, das Schließen-Kreuz versteckt es nur (Shell, Reiter und Verlauf bleiben), beim erneuten Öffnen kommt es an dieselbe Stelle und nach vorn. Mit dem Dateifenster wird es abgebaut. Der Haken bei Ansicht ▸ Terminal folgt dem Fenster.
+- WARUM: Im schmalen Arbeitsbereich war das Terminal zu eng und belegte den Platz für Vorschau, Git und Co.
+- TEST: GUI: F4 öffnet im aktuellen Ordner, Schließen und erneutes F4 (Verlauf erhalten, Fenster vorn und am alten Platz), Menü-Haken, Einstellungen im Terminal-Fenster mit „Zum Terminal“ zurück.

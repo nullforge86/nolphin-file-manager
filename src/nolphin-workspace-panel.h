@@ -19,9 +19,8 @@
 G_BEGIN_DECLS
 
 /* @preview_widget wird als "preview"-Seite eingehaengt, @terminal_widget
- * als "terminal"-Seite. Der Aufrufer bleibt weiterhin fuer deren
- * Lebenszyklus verantwortlich - dieses Modul haelt nur die Referenz zum
- * Einhaengen. */
+ * kommt in ein eigenes Terminal-Fenster (F4), das zum Dateifenster gehört
+ * und mit nolphin_workspace_panel_destroy_terminal() abgebaut wird. */
 GtkWidget *nolphin_workspace_panel_new (NolphinWindow *window,
 					GtkWidget     *preview_widget,
 					GtkWidget     *terminal_widget);
@@ -124,9 +123,13 @@ void       nolphin_workspace_panel_show_phone        (GtkWidget *workspace_panel
 void       nolphin_workspace_panel_show_deb_builder  (GtkWidget *workspace_panel,
 						       NolphinWindow *window);
 
-/* Zeigt das eingebettete Terminal (F4) und blendet das Panel ein. */
+/* Das Terminal (F4) im eigenen Fenster: zeigen (und nach vorn holen),
+ * verstecken (Shell und Reiter bleiben erhalten), abfragen, abbauen. */
 void       nolphin_workspace_panel_show_terminal     (GtkWidget *workspace_panel,
 						       NolphinWindow *window);
+void       nolphin_workspace_panel_hide_terminal     (GtkWidget *workspace_panel);
+gboolean   nolphin_workspace_panel_terminal_visible  (GtkWidget *workspace_panel);
+void       nolphin_workspace_panel_destroy_terminal  (GtkWidget *workspace_panel);
 
 /* Löst die vorhandene Suche/Filterleiste aus (Pflicht-Panel
  * "Suche") und blendet das Panel ein. */

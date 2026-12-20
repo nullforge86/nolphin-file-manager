@@ -17,6 +17,9 @@
 #include <libnolphin-private/nolphin-file-chooser-preview.h>
 #include <glib/gi18n.h>
 #include <glib/gstdio.h>
+#ifdef GDK_WINDOWING_X11
+#include <gdk/gdkx.h>
+#endif
 
 #include <libnolphin-private/nolphin-archive.h>
 #include <libnolphin-private/nolphin-archive-manage.h>
@@ -2481,6 +2484,7 @@ apply_workspace_panel_background (GtkWidget *stack)
 typedef struct {
 	GtkWidget *terminal_widget;   /* Haupt-Terminal (erster Reiter, folgt dem Ordner) */
 	GtkWidget *notebook;          /* Reiter mit allen Terminals */
+	GtkWidget *stack;             /* Terminal-Fenster: "terminal" und "terminal-prefs" */
 	NolphinWindow *window;
 	gint counter;
 } TerminalTabData;
@@ -4349,7 +4353,7 @@ on_prefs_back_to_terminal_clicked (GtkButton *button, gpointer panel)
     gtk_stack_set_visible_child_name (GTK_STACK (panel), "terminal");
 }
 
-/* Terminal-Einstellungen als Seite im rechten Arbeitsbereich (kein eigenes Fenster). */
+/* Terminal-Einstellungen als Seite im Terminal-Fenster (kein weiteres Fenster). */
 static void
 on_terminal_settings_activate (GtkMenuItem *item, gpointer user_data)
 {
@@ -4358,10 +4362,7 @@ on_terminal_settings_activate (GtkMenuItem *item, gpointer user_data)
 
     (void) item;
 
-    if (d->window == NULL) {
-        return;
-    }
-    panel = nolphin_window_get_workspace_panel (d->window);
+    panel = d->stack;
     if (panel == NULL) {
         return;
     }
@@ -4496,11 +4497,10 @@ build_terminal_menu_bar (TerminalTabData *d)
 	return menu_bar;
 }
 
-static GtkWidget *
-build_terminal_tab (NolphinWindow *window, GtkWidget *terminal_widget)
+static TerminalTabData *
+build_terminal_tab (NolphinWindow *window, GtkWidget *terminal_widget, GtkWidget **out_box)
 {
-	GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
-	GtkWidget *back_button = build_back_to_preview_button (window);
+	GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
 	TerminalTabData *d = g_new0 (TerminalTabData, 1);
 	GtkWidget *menu_bar;
 
@@ -4522,14 +4522,64 @@ build_terminal_tab (NolphinWindow *window, GtkWidget *terminal_widget)
 	g_signal_connect (terminal_widget, "settings-requested",
 			  G_CALLBACK (on_terminal_settings_activate), d);
 
-	gtk_widget_set_margin_start (back_button, 8);
-	gtk_widget_set_margin_end (back_button, 8);
-	gtk_widget_set_margin_top (back_button, 8);
-	gtk_box_pack_start (GTK_BOX (box), back_button, FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (box), menu_bar, FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (box), d->notebook, TRUE, TRUE, 0);
 
-	return box;
+	*out_box = box;
+	return d;
+}
+
+/* --- Terminal-Fenster -----------------------------------------------------
+ * Das integrierte Terminal (F4) hat ein eigenes, eigenständiges Fenster
+ * statt einer Seite im rechten Arbeitsbereich: so bleiben Vorschau, Git &
+ * Co. daneben nutzbar und das Terminal lässt sich frei platzieren und
+ * groß ziehen. Das Fenster gehört zum Dateifenster: Schließen versteckt
+ * es nur (Shell, Reiter und Verlauf bleiben erhalten), erst mit dem
+ * Dateifenster wird es zerstört. */
+
+static gboolean
+on_terminal_window_delete (GtkWidget *terminal_window, GdkEvent *event, gpointer user_data)
+{
+	NolphinWindow *window = NOLPHIN_WINDOW (user_data);
+
+	nolphin_window_set_show_terminal (window, FALSE);
+
+	return GDK_EVENT_STOP;
+}
+
+static GtkWidget *
+get_terminal_window (GtkWidget *workspace_panel)
+{
+	return g_object_get_data (G_OBJECT (workspace_panel), "terminal-window");
+}
+
+static void
+build_terminal_window (GtkWidget *workspace_panel, NolphinWindow *window, GtkWidget *terminal_widget)
+{
+	GtkWidget *terminal_window, *stack, *terminal_box;
+	TerminalTabData *d;
+
+	terminal_window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
+	gtk_window_set_title (GTK_WINDOW (terminal_window), _("Terminal – Nolphin"));
+	gtk_window_set_icon_name (GTK_WINDOW (terminal_window), "utilities-terminal");
+	gtk_window_set_role (GTK_WINDOW (terminal_window), "nolphin-terminal");
+	gtk_window_set_default_size (GTK_WINDOW (terminal_window), 860, 540);
+
+	stack = gtk_stack_new ();
+	gtk_stack_set_transition_type (GTK_STACK (stack), GTK_STACK_TRANSITION_TYPE_NONE);
+
+	d = build_terminal_tab (window, terminal_widget, &terminal_box);
+	d->stack = stack;
+	gtk_widget_show_all (terminal_box);
+	gtk_stack_add_named (GTK_STACK (stack), terminal_box, "terminal");
+	gtk_stack_set_visible_child_name (GTK_STACK (stack), "terminal");
+	gtk_widget_show (stack);
+	gtk_container_add (GTK_CONTAINER (terminal_window), stack);
+
+	g_signal_connect (terminal_window, "delete-event",
+			  G_CALLBACK (on_terminal_window_delete), window);
+
+	g_object_set_data (G_OBJECT (workspace_panel), "terminal-window", terminal_window);
 }
 
 GtkWidget *
@@ -4583,11 +4633,10 @@ nolphin_workspace_panel_new (NolphinWindow *window, GtkWidget *preview_widget, G
 	add_stack_page (GTK_STACK (stack), nolphin_gid_page_new (window), "gid");
 	add_stack_page (GTK_STACK (stack), nolphin_phone_page_new (window), "phone");
 
-	/* Terminal-Widget selbst kommt bereits sichtbar aus
-	 * nolphin_terminal_new() (wie im frueheren unteren Bereich auch) -
-	 * nur der umgebende Wrapper (Knopf) muss noch gezeigt werden. */
+	/* Das Terminal bekommt ein eigenes Fenster (siehe oben), das erst
+	 * mit F4/Menü erscheint. */
 	gtk_widget_show_all (terminal_widget);
-	add_stack_page (GTK_STACK (stack), build_terminal_tab (window, terminal_widget), "terminal");
+	build_terminal_window (stack, window, terminal_widget);
 
 	gtk_stack_set_visible_child_name (GTK_STACK (stack), "preview");
 
@@ -4612,7 +4661,98 @@ nolphin_workspace_panel_show_preview (GtkWidget *workspace_panel)
 void
 nolphin_workspace_panel_show_terminal (GtkWidget *workspace_panel, NolphinWindow *window)
 {
-	workspace_panel_show_page (workspace_panel, window, "terminal");
+	GtkWidget *terminal_window;
+	guint32 timestamp;
+
+	g_return_if_fail (GTK_IS_STACK (workspace_panel));
+
+	terminal_window = get_terminal_window (workspace_panel);
+	if (terminal_window == NULL) {
+		return;
+	}
+
+	/* Wieder an die Stelle, an der es beim Verstecken stand (der
+	 * Fenstermanager würde es sonst neu platzieren). */
+	if (!gtk_widget_get_visible (terminal_window) &&
+	    g_object_get_data (G_OBJECT (terminal_window), "terminal-window-placed") != NULL) {
+		gtk_window_move (GTK_WINDOW (terminal_window),
+				 GPOINTER_TO_INT (g_object_get_data (G_OBJECT (terminal_window), "terminal-window-x")),
+				 GPOINTER_TO_INT (g_object_get_data (G_OBJECT (terminal_window), "terminal-window-y")));
+	}
+
+	/* Mit einem gültigen Zeitstempel (dem des auslösenden Tastendrucks
+	 * bzw. Klicks, sonst der aktuellen X-Server-Zeit): ohne ihn holt der
+	 * Fenstermanager (Fokus-Diebstahl-Schutz) ein schon einmal
+	 * verstecktes Fenster nicht nach vorn, sondern markiert es nur. */
+	timestamp = gtk_get_current_event_time ();
+#ifdef GDK_WINDOWING_X11
+	{
+		GdkWindow *gdk_window = gtk_widget_get_window (terminal_window);
+
+		if (timestamp == GDK_CURRENT_TIME && gdk_window != NULL && GDK_IS_X11_WINDOW (gdk_window)) {
+			timestamp = gdk_x11_get_server_time (gdk_window);
+		}
+	}
+#endif
+	gtk_window_present_with_time (GTK_WINDOW (terminal_window), timestamp);
+
+#ifdef GDK_WINDOWING_X11
+	{
+		GdkWindow *gdk_window = gtk_widget_get_window (terminal_window);
+
+		/* Ein wieder eingeblendetes Fenster behält sonst den beim
+		 * Verstecken gesetzten Zeitstempel 0 ("nicht fokussieren"). */
+		if (timestamp != GDK_CURRENT_TIME && gdk_window != NULL && GDK_IS_X11_WINDOW (gdk_window)) {
+			gdk_x11_window_set_user_time (gdk_window, timestamp);
+			gdk_window_focus (gdk_window, timestamp);
+		}
+	}
+#endif
+}
+
+void
+nolphin_workspace_panel_hide_terminal (GtkWidget *workspace_panel)
+{
+	GtkWidget *terminal_window;
+
+	g_return_if_fail (GTK_IS_STACK (workspace_panel));
+
+	terminal_window = get_terminal_window (workspace_panel);
+	if (terminal_window != NULL && gtk_widget_get_visible (terminal_window)) {
+		gint x, y;
+
+		gtk_window_get_position (GTK_WINDOW (terminal_window), &x, &y);
+		g_object_set_data (G_OBJECT (terminal_window), "terminal-window-x", GINT_TO_POINTER (x));
+		g_object_set_data (G_OBJECT (terminal_window), "terminal-window-y", GINT_TO_POINTER (y));
+		g_object_set_data (G_OBJECT (terminal_window), "terminal-window-placed", GINT_TO_POINTER (1));
+		gtk_widget_hide (terminal_window);
+	}
+}
+
+gboolean
+nolphin_workspace_panel_terminal_visible (GtkWidget *workspace_panel)
+{
+	GtkWidget *terminal_window;
+
+	g_return_val_if_fail (GTK_IS_STACK (workspace_panel), FALSE);
+
+	terminal_window = get_terminal_window (workspace_panel);
+
+	return terminal_window != NULL && gtk_widget_get_visible (terminal_window);
+}
+
+void
+nolphin_workspace_panel_destroy_terminal (GtkWidget *workspace_panel)
+{
+	GtkWidget *terminal_window;
+
+	g_return_if_fail (GTK_IS_STACK (workspace_panel));
+
+	terminal_window = get_terminal_window (workspace_panel);
+	if (terminal_window != NULL) {
+		g_object_set_data (G_OBJECT (workspace_panel), "terminal-window", NULL);
+		gtk_widget_destroy (terminal_window);
+	}
 }
 
 /* Baut die Eigenschaften-Seite sofort für @files neu auf und zeigt sie -

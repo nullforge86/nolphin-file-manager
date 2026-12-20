@@ -10,11 +10,11 @@ Nolphin ist ein Dateimanager für Linux Mint mit Cinnamon. Der Gedanke dahinter:
 | ------- | -- | ---- |
 | Seitenleiste | links | Orte, Lesezeichen, Laufwerke, Netzwerk, Handy, GID-Projekte |
 | Hauptansicht | Mitte | Dateien und Ordner als Symbole, Liste, kompakt oder Galerie |
-| Arbeitsbereich | rechts | Vorschau, Eigenschaften, Archive, Git, Terminal und die Werkzeuge |
+| Arbeitsbereich | rechts | Vorschau, Eigenschaften, Archive, Git und die Werkzeuge |
 
 Solange du nichts anderes öffnest, zeigt der Arbeitsbereich die **Vorschau** der gewählten Datei. Rufst du eine Funktion auf, wechselt er zu deren Panel. „Zur Vorschau“ oben bringt dich zurück.
 
-> **Tipp:** **F11** blendet den Arbeitsbereich ein und aus, **F4** öffnet das Terminal im aktuellen Ordner.
+> **Tipp:** **F11** blendet den Arbeitsbereich ein und aus, **F4** öffnet das Terminal in einem eigenen Fenster im aktuellen Ordner.
 
 ## Was Nolphin zusätzlich kann
 
@@ -57,7 +57,7 @@ Links wählst du ein Thema, das Suchfeld filtert die Liste nach einem Stichwort.
 | [Massenumbenennung](hilfe:massenumbenennung) | viele Dateien umbenennen |
 | [Fenster und Arbeitsbereiche](hilfe:fenster-arbeitsbereiche) | Reiter, geteilte Ansicht, Layouts speichern |
 | [DEB-Pakete](hilfe:deb-pakete) | eigene Pakete bauen |
-| [Terminal](hilfe:terminal) | Terminal im Arbeitsbereich |
+| [Terminal](hilfe:terminal) | Terminal im eigenen Fenster |
 | [Sicherheit](hilfe:sicherheit) | Prüfsummen, GPG, Rechte, ACL |
 | [Einstellungen](hilfe:einstellungen) | Seiten, Export, Layout-Editor |
 | [Diagnose](hilfe:diagnose) | Protokoll, Systeminformationen, Fehlerbericht |

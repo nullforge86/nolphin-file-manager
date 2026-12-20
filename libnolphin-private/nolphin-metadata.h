@@ -51,6 +51,7 @@
 #define NOLPHIN_METADATA_KEY_LIST_VIEW_SORT_REVERSED    	"nolphin-list-view-sort-reversed"
 #define NOLPHIN_METADATA_KEY_LIST_VIEW_VISIBLE_COLUMNS    	"nolphin-list-view-visible-columns"
 #define NOLPHIN_METADATA_KEY_LIST_VIEW_COLUMN_ORDER    	"nolphin-list-view-column-order"
+#define NOLPHIN_METADATA_KEY_LIST_VIEW_GROUP_BY        	"nolphin-list-view-group-by"
 
 #define NOLPHIN_METADATA_KEY_COMPACT_VIEW_ZOOM_LEVEL		"nolphin-compact-view-zoom-level"
 

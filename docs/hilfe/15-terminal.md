@@ -1,14 +1,12 @@
 # Terminal
 
-Das Terminal ist ein Panel im Arbeitsbereich. Es steht neben der Dateiansicht, du tippst also Befehle und siehst gleichzeitig deine Dateien.
-
-![Das Terminal im Arbeitsbereich, im Ordner „Bilder“](bilder/panel-terminal.png)
+Das Terminal hat ein eigenes Fenster. Du kannst es neben oder über die Dateiansicht schieben und so groß ziehen, wie du magst. Der Arbeitsbereich rechts bleibt dabei für Vorschau, Git und die anderen Werkzeuge frei.
 
 ## Öffnen
 
-- **F4** oder **Ansicht ▸ Terminal** öffnet das Terminal im aktuellen Ordner.
+- **F4** oder **Ansicht ▸ Terminal** öffnet das Terminal im aktuellen Ordner. Ein zweites F4 blendet es wieder aus.
 - Rechtsklick ▸ **Im Terminal öffnen** öffnet es für einen bestimmten Ordner.
-- „Zur Vorschau“ oben im Panel schließt es wieder.
+- Das Schließen-Kreuz des Fensters blendet es nur aus: Shell, Reiter und Verlauf bleiben erhalten, und F4 holt es an derselben Stelle zurück. Erst mit dem Dateifenster endet auch das Terminal.
 
 ## Mehrere Reiter
 
@@ -20,6 +18,6 @@ Das Terminal ist ein Panel im Arbeitsbereich. Es steht neben der Dateiansicht, d
 
 ## Die Menüs
 
-Neben **Terminal** hat das Panel die Menüs **Bearbeiten** (Kopieren, Einfügen, Einstellungen) und **Ansicht** (Vergrößern, Verkleinern, Normale Größe). Die Terminal-Einstellungen öffnen sich als Seite im Arbeitsbereich, nicht als eigenes Fenster. Dort findest du Allgemeines, Tastenkombinationen und Profile, unter anderem mit der Schrift.
+Neben **Terminal** hat das Fenster die Menüs **Bearbeiten** (Kopieren, Einfügen, Einstellungen) und **Ansicht** (Vergrößern, Verkleinern, Normale Größe). Die Terminal-Einstellungen öffnen sich im selben Fenster, „Zum Terminal“ bringt dich zurück. Dort findest du Allgemeines, Tastenkombinationen und Profile, unter anderem mit der Schrift.
 
 > **Hinweis:** Das Terminal läuft in deiner normalen Shell. Alles, was du dort startest, hat dieselben Rechte wie dein Benutzer.

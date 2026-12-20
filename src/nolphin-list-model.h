@@ -146,4 +146,15 @@ void              nolphin_list_model_set_filter_active           (NolphinListMod
                                                                gboolean       active);
 gboolean          nolphin_list_model_get_filter_active           (NolphinListModel *model);
 
+/* "Gruppieren nach": NOLPHIN_FILE_SORT_NONE turns grouping off; name,
+ * size, type and modification date are supported. While grouping,
+ * each group starts with a header row that has no file. */
+void                nolphin_list_model_set_group_by            (NolphinListModel    *model,
+                                                                NolphinFileSortType  group_by);
+NolphinFileSortType nolphin_list_model_get_group_by            (NolphinListModel    *model);
+gboolean            nolphin_list_model_iter_is_group_header    (NolphinListModel    *model,
+                                                                GtkTreeIter         *iter);
+gboolean            nolphin_list_model_path_is_group_header    (NolphinListModel    *model,
+                                                                GtkTreePath         *path);
+
 #endif /* NOLPHIN_LIST_MODEL_H */

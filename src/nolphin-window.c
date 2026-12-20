@@ -1118,11 +1118,9 @@ nolphin_window_constructed (GObject *self)
 
 	/* info/preview panel (F11): file view (incl. split view) on the
 	 * left, Arbeitsbereich-Leiste (Vorschau/Eigenschaften/Archiv/
-	 * Terminal/Git/.deb-Paket) auf der rechten Seite. Das integrierte
-	 * Terminal (F4) lebt als Seite in dieser Leiste (siehe
-	 * nolphin-workspace-panel.c) statt in einem eigenen unteren
-	 * Bereich - spart Bildschirmplatz gegenüber einer zusätzlichen
-	 * horizontalen Teilung. */
+	 * Git/.deb-Paket) auf der rechten Seite. Das integrierte Terminal
+	 * (F4) bekommt ein eigenes Fenster, das die Leiste mitverwaltet
+	 * (siehe nolphin-workspace-panel.c). */
 	window->details->preview_hpaned = gtk_paned_new (GTK_ORIENTATION_HORIZONTAL);
 	gtk_box_pack_start (GTK_BOX (vbox), window->details->preview_hpaned, TRUE, TRUE, 0);
 	gtk_widget_show (window->details->preview_hpaned);
@@ -1308,6 +1306,14 @@ nolphin_window_destroy (GtkWidget *object)
 	/* the panes list should now be empty */
 	g_assert (window->details->panes == NULL);
 	g_assert (window->details->active_pane == NULL);
+
+	/* Das Terminal-Fenster ist kein Kind dieses Fensters und muss
+	 * eigens mit abgebaut werden. */
+	if (window->details->terminal != NULL) {
+		window->details->show_terminal = FALSE;
+		window->details->terminal = NULL;
+		nolphin_workspace_panel_destroy_terminal (window->details->workspace_panel);
+	}
 
 	GTK_WIDGET_CLASS (nolphin_window_parent_class)->destroy (object);
 }
@@ -1745,14 +1751,11 @@ nolphin_window_key_press_event (GtkWidget *widget,
 	 * markiert in GTK praktisch jeden Tastendruck als "verarbeitet" -
 	 * auch Tasten, mit denen es gar nichts anfängt - wodurch F4 sonst
 	 * lautlos verschluckt würde, sobald irgendein Eingabefeld den Fokus
-	 * hat. Ob das Terminal gerade sichtbar ist, wird direkt an der
-	 * tatsächlich sichtbaren Stack-Seite abgelesen statt am
-	 * show_terminal-Flag, das durch andere Panel-Seiten (Archiv, Suche, …)
-	 * veralten kann, ohne zurückgesetzt zu werden. */
+	 * hat. Ob das Terminal gerade sichtbar ist, wird direkt am
+	 * Terminal-Fenster abgelesen. */
 	if (event->keyval == GDK_KEY_F4 && (event->state & gtk_accelerator_get_default_mod_mask ()) == 0) {
-		const gchar *visible_page = gtk_stack_get_visible_child_name (GTK_STACK (window->details->workspace_panel));
-		gboolean terminal_currently_shown = window->details->show_preview &&
-			g_strcmp0 (visible_page, "terminal") == 0;
+		gboolean terminal_currently_shown =
+			nolphin_workspace_panel_terminal_visible (window->details->workspace_panel);
 
 		nolphin_window_set_show_terminal (window, !terminal_currently_shown);
 		return TRUE;
@@ -4271,14 +4274,13 @@ nolphin_window_set_show_terminal (NolphinWindow *window,
 {
 	g_return_if_fail (NOLPHIN_IS_WINDOW (window));
 
-	/* Bewusst KEIN frühes "return" bei show == show_terminal: das Flag
-	 * bildet nur den Terminal/nicht-Terminal-Zustand ab, aber der rechte
-	 * Arbeitsbereich hat noch weitere Seiten (Archiv, Suche, Eigenschaften,
-	 * Git, …), die über ihre jeweiligen eigenen show_*()-Funktionen direkt
-	 * angezeigt werden, OHNE dieses Flag zurückzusetzen. Dadurch kann
-	 * show_terminal noch TRUE sein, obwohl gerade eine andere Seite sichtbar
-	 * ist - ein frühes "return" würde dann faelschlich gar nichts tun,
-	 * wenn man versucht, das Terminal (wieder) zu zeigen. */
+	/* Bewusst KEIN frühes "return" bei show == show_terminal: ist das
+	 * Terminal-Fenster schon offen, holt ein erneutes Zeigen es nach vorn. */
+
+	if (window->details->terminal == NULL) {
+		/* Fenster wird gerade abgebaut */
+		return;
+	}
 
 	window->details->show_terminal = show;
 
@@ -4287,8 +4289,10 @@ nolphin_window_set_show_terminal (NolphinWindow *window,
 		nolphin_window_sync_terminal_location (window);
 		nolphin_terminal_grab_focus (NOLPHIN_TERMINAL (window->details->terminal));
 	} else {
-		nolphin_workspace_panel_show_preview (window->details->workspace_panel);
+		nolphin_workspace_panel_hide_terminal (window->details->workspace_panel);
 	}
+
+	nolphin_window_update_show_hide_ui_elements (window);
 }
 
 gboolean

@@ -13,6 +13,19 @@ Die Grundfunktionen sind die, die du von einem Dateimanager erwartest. Was Nolph
 
 **Strg++** und **Strg+-** vergrößern und verkleinern die Darstellung, **Strg+0** setzt sie zurück. **Strg+H** blendet versteckte Dateien ein. Welche Spalten die Listenansicht zeigt, legst du unter Einstellungen ▸ Listenspalten fest.
 
+## Gruppieren nach
+
+In der Listenansicht teilt **Ansicht ▸ Gruppieren nach** die Dateien in Gruppen auf. Jede Gruppe beginnt mit einer fetten Überschrift samt Anzahl, zum Beispiel „Heute (4)“. Du findest den Eintrag auch im Rechtsklick-Menü auf einer freien Stelle.
+
+| Gruppieren nach | Gruppen |
+| --------------- | ------- |
+| Änderungsdatum | Heute, Gestern, Diese Woche, Diesen Monat, Dieses Jahr, Älter |
+| Anfangsbuchstabe | A bis Z, 0-9 und # |
+| Größe | Ordner, Winzig, Klein, Mittel, Groß |
+| Typ | Ordner, danach je Dateityp |
+
+Innerhalb einer Gruppe sortierst du wie gewohnt über die Spaltenköpfe. Nolphin merkt sich die Gruppierung für jeden Ordner einzeln, so kannst du etwa nur den Ordner Downloads nach Datum gruppieren. **Keine Gruppierung** oder „Ansicht auf Vorgaben zurücksetzen“ schaltet sie wieder aus. In der Symbol- und Kompaktansicht gibt es das Gruppieren noch nicht.
+
 ## Kopieren, Verschieben, Löschen
 
 - **Kopieren** (Strg+C), **Ausschneiden** (Strg+X) und **Einfügen** (Strg+V) funktionieren auch zwischen Reitern und Bereichen.

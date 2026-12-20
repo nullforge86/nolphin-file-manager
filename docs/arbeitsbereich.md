@@ -10,8 +10,7 @@
 │ Orte         │ Dateien und Ordner       │   Vorschau (Ruhelage)  │
 │              │                          │   Eigenschaften        │
 │              │                          │   Archiv               │
-│ GID-Projekte │                          │   Terminal             │
-│              │                          │   Suche                │
+│ GID-Projekte │                          │   Suche                │
 │              │                          │   Git                  │
 │              │                          │   DEB-Ersteller        │
 │              │                          │   Massenumbenennung    │
@@ -27,7 +26,7 @@
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-Der Arbeitsbereich ist ein fester Platz rechts neben der Dateiansicht. Jedes Werkzeug öffnet sich dort, keines bringt ein eigenes Fenster mit. Wenn du ein Panel schließt, kehrt der Bereich zur Vorschau zurück.
+Der Arbeitsbereich ist ein fester Platz rechts neben der Dateiansicht. Jedes Werkzeug öffnet sich dort, keines bringt ein eigenes Fenster mit. Wenn du ein Panel schließt, kehrt der Bereich zur Vorschau zurück. Die einzige Ausnahme ist das Terminal (F4): Es hat ein eigenes Fenster, damit der Arbeitsbereich daneben frei bleibt (siehe [Funktionen im Detail](funktionen.md#terminal)).
 
 | Panel | So öffnest du es | Was es zeigt |
 | ----- | ---------------- | ------------ |
@@ -35,7 +34,6 @@ Der Arbeitsbereich ist ein fester Platz rechts neben der Dateiansicht. Jedes Wer
 | Eigenschaften | Menü, Kontextmenü | Zugriffsrechte, Besitzer, Gruppe, ACL |
 | Archiv | Menü, Kontextmenü | Dateien packen |
 | Archiv-Manager | Kontextmenü „Archiv öffnen …“ | Inhalt eines Archivs, Hinzufügen, Ersetzen, Entfernen, Prüfen, Entpacken |
-| Terminal | **F4** | VTE-Terminal im aktuellen Ordner, auf Wunsch mit mehreren Reitern |
 | Suche | Suchaktion | Such- und Filterleiste |
 | Git | Kontextmenü „Git“ | Git-Seite mit Reitern von Schnellstart bis GitHub |
 | DEB-Ersteller | Hilfe ▸ .deb-Paket erstellen … | `.deb`-Paket aus Dateien und Ordnern |
@@ -97,9 +95,7 @@ Paketname, Version, Beschreibung und Ersteller eintragen, Dateien und Ordner mit
 
 ### Terminal (F4)
 
-Das Terminal startet im aktuellen Ordner und bleibt neben der Dateiansicht. Über das Menü „Terminal“ öffnest du weitere Reiter oder schließt sie. „Leeren“ und „Zurücksetzen und leeren“ räumen die Ausgabe weg und zeichnen den Prompt neu.
-
-![Terminal-Panel neben der Dateiansicht des Ordners „Bilder“](bilder/panel-terminal.png)
+Das Terminal ist kein Panel mehr, sondern hat ein eigenes Fenster. Es startet im aktuellen Ordner, lässt sich frei verschieben und vergrößern und lässt den Arbeitsbereich frei. Über das Menü „Terminal“ öffnest du weitere Reiter oder schließt sie. „Leeren“ und „Zurücksetzen und leeren“ räumen die Ausgabe weg und zeichnen den Prompt neu. Mehr dazu unter [Funktionen im Detail](funktionen.md#terminal).
 
 ### Vorschau und Metadaten
 

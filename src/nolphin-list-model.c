@@ -89,6 +89,12 @@ struct NolphinListModelDetails {
     gboolean expansion_enabled;
 
     gboolean filter_active;
+
+	/* "Gruppieren nach": NOLPHIN_FILE_SORT_NONE means no grouping.
+	 * While grouping, the top level holds one header row (a FileEntry
+	 * without a file) in front of each group's files. */
+	NolphinFileSortType group_by;
+	GHashTable *group_headers;	/* group label -> GSequenceIter of its header row */
 };
 
 typedef struct {
@@ -109,6 +115,14 @@ struct FileEntry {
 	guint loaded : 1;
     guint expanding : 1;
     guint ok_to_show_thumb : 1;
+	guint is_group_header : 1;
+
+	/* Set on top-level rows (files and headers) while grouping, so the
+	 * sort function need not recompute the group for every comparison. */
+	char *group_label;
+	char *group_collate_key;
+	int group_order;
+	guint group_count;	/* header rows only: files in this group */
 };
 
 G_DEFINE_TYPE_WITH_CODE (NolphinListModel, nolphin_list_model, G_TYPE_OBJECT,
@@ -140,6 +154,8 @@ file_entry_free (FileEntry *file_entry)
 	if (file_entry->files != NULL) {
 		g_sequence_free (file_entry->files);
 	}
+	g_free (file_entry->group_label);
+	g_free (file_entry->group_collate_key);
 	g_free (file_entry);
 }
 
@@ -432,7 +448,9 @@ nolphin_list_model_get_value (GtkTreeModel *tree_model, GtkTreeIter *iter, int c
     case NOLPHIN_LIST_MODEL_TEXT_WEIGHT_COLUMN:
         g_value_init (value, G_TYPE_INT);
 
-        if (file != NULL) {
+        if (file_entry->is_group_header) {
+            g_value_set_int (value, PANGO_WEIGHT_BOLD);
+        } else if (file != NULL) {
             if (nolphin_file_is_unavailable_favorite (file)) {
                 g_value_set_int (value, UNAVAILABLE_TEXT_WEIGHT);
             }
@@ -469,6 +487,13 @@ nolphin_list_model_get_value (GtkTreeModel *tree_model, GtkTreeIter *iter, int c
                     str = nolphin_file_get_string_attribute_with_default_q (file, attribute);
                 }
 				g_value_take_string (value, str);
+			} else if (file_entry->is_group_header) {
+				if (attribute == attribute_name_q) {
+					/* Translators: group header in the list view, e.g. "Heute (5)" */
+					g_value_take_string (value, g_strdup_printf (_("%s (%u)"),
+										     file_entry->group_label,
+										     file_entry->group_count));
+				}
 			} else if (attribute == attribute_name_q) {
 				if (file_entry->parent->loaded) {
 					g_value_set_string (value, _("(Leer)"));
@@ -735,6 +760,27 @@ nolphin_list_model_file_entry_compare_func (gconstpointer a,
 	file_entry1 = (FileEntry *)a;
 	file_entry2 = (FileEntry *)b;
 
+	/* Grouped top level: group rank, then group label, then the
+	 * group's header row in front of its files. Only after that the
+	 * normal sort order applies, within the group. */
+	if (file_entry1->group_label != NULL && file_entry2->group_label != NULL) {
+		if (file_entry1->group_order != file_entry2->group_order) {
+			return (file_entry1->group_order < file_entry2->group_order) ? -1 : 1;
+		}
+
+		result = strcmp (file_entry1->group_collate_key, file_entry2->group_collate_key);
+		if (result != 0) {
+			return result;
+		}
+
+		if (file_entry1->is_group_header || file_entry2->is_group_header) {
+			if (file_entry1->is_group_header == file_entry2->is_group_header) {
+				return 0;
+			}
+			return file_entry1->is_group_header ? -1 : 1;
+		}
+	}
+
 	if (file_entry1->file != NULL && file_entry2->file != NULL) {
 		if (model->details->filter_active) {
 			gint match1 = nolphin_list_model_get_filter_match (model, file_entry1->file);
@@ -998,6 +1044,299 @@ nolphin_list_model_multi_drag_data_delete (EggTreeMultiDragSource *drag_source, 
 	return TRUE;
 }
 
+/* ---- Gruppieren nach ---- */
+
+static gboolean
+model_is_grouping (NolphinListModel *model)
+{
+	return model->details->group_by != NOLPHIN_FILE_SORT_NONE;
+}
+
+/* Works out (or clears) the cached group of a row. Only files on the
+ * top level are grouped; children of expanded folders stay under
+ * their folder. */
+static void
+file_entry_update_group (NolphinListModel *model, FileEntry *entry)
+{
+	g_clear_pointer (&entry->group_label, g_free);
+	g_clear_pointer (&entry->group_collate_key, g_free);
+	entry->group_order = 0;
+
+	if (!model_is_grouping (model) || entry->file == NULL ||
+	    entry->parent != NULL || entry->is_group_header) {
+		return;
+	}
+
+	entry->group_label = nolphin_file_get_group_key_with_order (entry->file,
+								     model->details->group_by,
+								     &entry->group_order);
+	if (entry->group_label == NULL) {
+		entry->group_label = g_strdup ("");
+	}
+	entry->group_collate_key = g_utf8_collate_key (entry->group_label, -1);
+}
+
+static void
+emit_row_changed_for_ptr (NolphinListModel *model, GSequenceIter *ptr)
+{
+	GtkTreeIter iter;
+	GtkTreePath *path;
+
+	nolphin_list_model_ptr_to_iter (model, ptr, &iter);
+	path = gtk_tree_model_get_path (GTK_TREE_MODEL (model), &iter);
+	gtk_tree_model_row_changed (GTK_TREE_MODEL (model), path, &iter);
+	gtk_tree_path_free (path);
+}
+
+/* Returns the header row of the group @label, adding it if the group
+ * has none yet. The new header gets a count of 0. */
+static GSequenceIter *
+ensure_group_header (NolphinListModel *model,
+		     const char       *label,
+		     const char       *collate_key,
+		     int               order)
+{
+	GSequenceIter *ptr;
+	FileEntry *header;
+	GtkTreeIter iter;
+	GtkTreePath *path;
+
+	ptr = g_hash_table_lookup (model->details->group_headers, label);
+	if (ptr != NULL) {
+		return ptr;
+	}
+
+	header = g_new0 (FileEntry, 1);
+	header->is_group_header = 1;
+	header->group_label = g_strdup (label);
+	header->group_collate_key = g_strdup (collate_key);
+	header->group_order = order;
+
+	if (model->details->temp_unsorted) {
+		header->ptr = g_sequence_append (model->details->files, header);
+	} else {
+		header->ptr = g_sequence_insert_sorted (model->details->files, header,
+							nolphin_list_model_file_entry_compare_func, model);
+	}
+
+	g_hash_table_insert (model->details->group_headers, g_strdup (label), header->ptr);
+
+	nolphin_list_model_ptr_to_iter (model, header->ptr, &iter);
+	path = gtk_tree_model_get_path (GTK_TREE_MODEL (model), &iter);
+	gtk_tree_model_row_inserted (GTK_TREE_MODEL (model), path, &iter);
+	gtk_tree_path_free (path);
+
+	return header->ptr;
+}
+
+static void
+remove_group_header (NolphinListModel *model, GSequenceIter *ptr)
+{
+	FileEntry *header;
+	GtkTreeIter iter;
+	GtkTreePath *path;
+
+	header = g_sequence_get (ptr);
+	g_return_if_fail (header->is_group_header);
+
+	nolphin_list_model_ptr_to_iter (model, ptr, &iter);
+	path = gtk_tree_model_get_path (GTK_TREE_MODEL (model), &iter);
+
+	g_hash_table_remove (model->details->group_headers, header->group_label);
+	g_sequence_remove (ptr);
+	model->details->stamp++;
+	gtk_tree_model_row_deleted (GTK_TREE_MODEL (model), path);
+	gtk_tree_path_free (path);
+}
+
+/* A file joined the group @entry carries: count it, adding the header
+ * row first if needed. */
+static void
+group_member_added (NolphinListModel *model, FileEntry *entry)
+{
+	GSequenceIter *header_ptr;
+	FileEntry *header;
+
+	if (entry->group_label == NULL) {
+		return;
+	}
+
+	header_ptr = ensure_group_header (model, entry->group_label,
+					  entry->group_collate_key, entry->group_order);
+	header = g_sequence_get (header_ptr);
+	header->group_count++;
+	emit_row_changed_for_ptr (model, header_ptr);
+}
+
+/* A file left the group @label: count it down and drop the header
+ * row once the group is empty. */
+static void
+group_member_removed (NolphinListModel *model, const char *label)
+{
+	GSequenceIter *header_ptr;
+	FileEntry *header;
+
+	if (label == NULL) {
+		return;
+	}
+
+	header_ptr = g_hash_table_lookup (model->details->group_headers, label);
+	if (header_ptr == NULL) {
+		/* header already gone, e.g. while clearing the model */
+		return;
+	}
+
+	header = g_sequence_get (header_ptr);
+	if (header->group_count > 0) {
+		header->group_count--;
+	}
+
+	if (header->group_count == 0) {
+		remove_group_header (model, header_ptr);
+	} else {
+		emit_row_changed_for_ptr (model, header_ptr);
+	}
+}
+
+static void
+remove_all_group_headers (NolphinListModel *model)
+{
+	GSequenceIter *ptr, *next;
+	FileEntry *entry;
+
+	ptr = g_sequence_get_begin_iter (model->details->files);
+	while (!g_sequence_iter_is_end (ptr)) {
+		next = g_sequence_iter_next (ptr);
+		entry = g_sequence_get (ptr);
+		if (entry->is_group_header) {
+			remove_group_header (model, ptr);
+		}
+		ptr = next;
+	}
+}
+
+void
+nolphin_list_model_set_group_by (NolphinListModel *model, NolphinFileSortType group_by)
+{
+	GSequenceIter *ptr;
+	FileEntry *entry;
+
+	g_return_if_fail (NOLPHIN_IS_LIST_MODEL (model));
+
+	if (group_by != NOLPHIN_FILE_SORT_NONE &&
+	    !nolphin_file_sort_type_is_valid_group_type (group_by)) {
+		group_by = NOLPHIN_FILE_SORT_NONE;
+	}
+
+	if (model->details->group_by == group_by) {
+		return;
+	}
+
+	remove_all_group_headers (model);
+
+	model->details->group_by = group_by;
+
+	/* New headers are appended unsorted here; the sort below puts
+	 * every row in its place and tells the view in one go. */
+	for (ptr = g_sequence_get_begin_iter (model->details->files);
+	     !g_sequence_iter_is_end (ptr);
+	     ptr = g_sequence_iter_next (ptr)) {
+		entry = g_sequence_get (ptr);
+		if (entry->is_group_header) {
+			continue;
+		}
+
+		file_entry_update_group (model, entry);
+
+		if (entry->group_label != NULL) {
+			GSequenceIter *header_ptr;
+			FileEntry *header;
+
+			header_ptr = g_hash_table_lookup (model->details->group_headers, entry->group_label);
+			if (header_ptr == NULL) {
+				GtkTreeIter iter;
+				GtkTreePath *path;
+
+				header = g_new0 (FileEntry, 1);
+				header->is_group_header = 1;
+				header->group_label = g_strdup (entry->group_label);
+				header->group_collate_key = g_strdup (entry->group_collate_key);
+				header->group_order = entry->group_order;
+				header->ptr = g_sequence_append (model->details->files, header);
+				header_ptr = header->ptr;
+
+				g_hash_table_insert (model->details->group_headers,
+						     g_strdup (header->group_label), header_ptr);
+
+				nolphin_list_model_ptr_to_iter (model, header_ptr, &iter);
+				path = gtk_tree_model_get_path (GTK_TREE_MODEL (model), &iter);
+				gtk_tree_model_row_inserted (GTK_TREE_MODEL (model), path, &iter);
+				gtk_tree_path_free (path);
+			}
+
+			header = g_sequence_get (header_ptr);
+			header->group_count++;
+		}
+	}
+
+	nolphin_list_model_sort (model);
+
+	/* Headers created above were inserted before their final count was
+	 * known; refresh them so the "(n)" is right. */
+	for (ptr = g_sequence_get_begin_iter (model->details->files);
+	     !g_sequence_iter_is_end (ptr);
+	     ptr = g_sequence_iter_next (ptr)) {
+		entry = g_sequence_get (ptr);
+		if (entry->is_group_header) {
+			emit_row_changed_for_ptr (model, ptr);
+		}
+	}
+}
+
+NolphinFileSortType
+nolphin_list_model_get_group_by (NolphinListModel *model)
+{
+	g_return_val_if_fail (NOLPHIN_IS_LIST_MODEL (model), NOLPHIN_FILE_SORT_NONE);
+
+	return model->details->group_by;
+}
+
+gboolean
+nolphin_list_model_iter_is_group_header (NolphinListModel *model, GtkTreeIter *iter)
+{
+	FileEntry *entry;
+
+	g_return_val_if_fail (NOLPHIN_IS_LIST_MODEL (model), FALSE);
+
+	if (iter == NULL || iter->stamp != model->details->stamp ||
+	    iter->user_data == NULL || g_sequence_iter_is_end (iter->user_data)) {
+		return FALSE;
+	}
+
+	entry = g_sequence_get (iter->user_data);
+
+	return entry->is_group_header;
+}
+
+gboolean
+nolphin_list_model_path_is_group_header (NolphinListModel *model, GtkTreePath *path)
+{
+	GtkTreeIter iter;
+
+	g_return_val_if_fail (NOLPHIN_IS_LIST_MODEL (model), FALSE);
+
+	/* headers only live on the top level */
+	if (path == NULL || gtk_tree_path_get_depth (path) != 1) {
+		return FALSE;
+	}
+
+	if (!gtk_tree_model_get_iter (GTK_TREE_MODEL (model), &iter, path)) {
+		return FALSE;
+	}
+
+	return nolphin_list_model_iter_is_group_header (model, &iter);
+}
+
 static void
 add_dummy_row (NolphinListModel *model, FileEntry *parent_entry)
 {
@@ -1079,6 +1418,11 @@ nolphin_list_model_add_file (NolphinListModel *model, NolphinFile *file,
 			}
 		}
 	}
+
+	/* Grouped top level: make sure the group's header row exists
+	 * before the file goes in, so the path computed below stays valid. */
+	file_entry_update_group (model, file_entry);
+	group_member_added (model, file_entry);
 
 	if (model->details->temp_unsorted)
                 file_entry->ptr = g_sequence_append (files, file_entry);
@@ -1175,9 +1519,50 @@ nolphin_list_model_file_changed (NolphinListModel *model, NolphinFile *file,
 	gboolean has_iter;
 	GSequence *files;
 
+	FileEntry *entry;
+	char *old_group_label;
+
 	ptr = lookup_file (model, file, directory);
 	if (!ptr) {
 		return;
+	}
+
+	/* A change (e.g. a new modification date) can move a file into
+	 * another group. Add the new group's header first, while the
+	 * sequence is still sorted by the old group; the old group is
+	 * counted down once the file has moved. */
+	entry = g_sequence_get (ptr);
+	old_group_label = NULL;
+	if (entry->group_label != NULL) {
+		char *new_label;
+		int new_order;
+
+		new_label = nolphin_file_get_group_key_with_order (file, model->details->group_by, &new_order);
+		if (new_label == NULL) {
+			new_label = g_strdup ("");
+		}
+
+		if (strcmp (new_label, entry->group_label) != 0) {
+			char *new_collate_key;
+			GSequenceIter *header_ptr;
+			FileEntry *header;
+
+			new_collate_key = g_utf8_collate_key (new_label, -1);
+			header_ptr = ensure_group_header (model, new_label, new_collate_key, new_order);
+
+			old_group_label = entry->group_label;
+			g_free (entry->group_collate_key);
+			entry->group_label = new_label;
+			entry->group_collate_key = new_collate_key;
+			entry->group_order = new_order;
+			new_label = NULL;
+
+			header = g_sequence_get (header_ptr);
+			header->group_count++;
+			emit_row_changed_for_ptr (model, header_ptr);
+		}
+
+		g_free (new_label);
 	}
 
 	pos_before = g_sequence_iter_get_position (ptr);
@@ -1223,6 +1608,11 @@ nolphin_list_model_file_changed (NolphinListModel *model, NolphinFile *file,
 		g_free (new_order);
 	}
 
+	if (old_group_label != NULL) {
+		group_member_removed (model, old_group_label);
+		g_free (old_group_label);
+	}
+
 	nolphin_list_model_ptr_to_iter (model, ptr, &iter);
 	path = gtk_tree_model_get_path (GTK_TREE_MODEL (model), &iter);
 
@@ -1247,7 +1637,9 @@ nolphin_list_model_is_empty (NolphinListModel *model)
 guint
 nolphin_list_model_get_length (NolphinListModel *model)
 {
-	return g_sequence_get_length (model->details->files);
+	/* group header rows are not items */
+	return g_sequence_get_length (model->details->files) -
+	       g_hash_table_size (model->details->group_headers);
 }
 
 static void
@@ -1257,6 +1649,7 @@ nolphin_list_model_remove (NolphinListModel *model, GtkTreeIter *iter)
 	FileEntry *file_entry, *child_file_entry, *parent_file_entry;
 	GtkTreePath *path;
 	GtkTreeIter parent_iter;
+	char *group_label;
 
 	ptr = iter->user_data;
 	file_entry = g_sequence_get (ptr);
@@ -1318,6 +1711,14 @@ nolphin_list_model_remove (NolphinListModel *model, GtkTreeIter *iter)
 				     file_entry->subdirectory);
 	}
 
+	if (file_entry->is_group_header) {
+		g_hash_table_remove (model->details->group_headers, file_entry->group_label);
+		group_label = NULL;
+	} else {
+		/* the entry (and its label) is freed below */
+		group_label = g_strdup (file_entry->group_label);
+	}
+
 	path = gtk_tree_model_get_path (GTK_TREE_MODEL (model), iter);
 
 	g_sequence_remove (ptr);
@@ -1325,6 +1726,11 @@ nolphin_list_model_remove (NolphinListModel *model, GtkTreeIter *iter)
 	gtk_tree_model_row_deleted (GTK_TREE_MODEL (model), path);
 
 	gtk_tree_path_free (path);
+
+	if (group_label != NULL) {
+		group_member_removed (model, group_label);
+		g_free (group_label);
+	}
 
 	if (parent_file_entry && g_sequence_get_length (parent_file_entry->files) == 0) {
 		parent_iter.stamp = model->details->stamp;
@@ -1683,6 +2089,8 @@ nolphin_list_model_dispose (GObject *object)
 		model->details->files = NULL;
 	}
 
+	g_clear_pointer (&model->details->group_headers, g_hash_table_destroy);
+
 	if (model->details->top_reverse_map) {
 		g_hash_table_destroy (model->details->top_reverse_map);
 		model->details->top_reverse_map = NULL;
@@ -1740,6 +2148,8 @@ nolphin_list_model_init (NolphinListModel *model)
 	model->details->stamp = g_random_int ();
 	model->details->sort_attribute = 0;
 	model->details->columns = g_ptr_array_new ();
+	model->details->group_by = NOLPHIN_FILE_SORT_NONE;
+	model->details->group_headers = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
 }
 
 static void
