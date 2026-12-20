@@ -1,5 +1,9 @@
 name: Build
 
+# Baut Nolphin bei jedem Hochladen und jedem Pull-Request in den
+# Linux-Mint-Containern (Mint 22, LMDE 7, Mint 27) und führt dabei die
+# Tests aus. Es wird kein Release angelegt.
+
 on:
   push:
     branches:
@@ -8,36 +12,54 @@ on:
     branches:
       - master
   workflow_dispatch:
-    inputs:
-      debug_enabled:
-        type: boolean
-        description: 'Start an SSH server on failure.'
-        required: false
-        default: false
-  issue_comment:
-    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    if: github.event_name != 'issue_comment'
-    uses: linuxmint/github-actions/.github/workflows/do-builds.yml@master
-    with:
-      commit_id: master
-      ############################## Comma separated list - like 'linuxmint/xapp, linuxmint/cinnamon-desktop'
-      dependencies: linuxmint/xapp, linuxmint/cinnamon-desktop, linuxmint/cinnamon-translations
-      codespell_ignore_words_list: nd
-      codespell_ignore_files_list:
-      ##############################
+    name: ${{ matrix.display_name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mint_version: mint22
+            image: linuxmintd/mint22.3-amd64
+            display_name: Mint 22
+          - mint_version: lmde7
+            image: linuxmintd/lmde7-amd64
+            display_name: LMDE 7
+          - mint_version: mint27
+            image: linuxmintd/mint27-amd64
+            display_name: Mint 27
+    container:
+      image: ${{ matrix.image }}
+      # seccomp aus, sonst schlägt clone3() im Container fehl
+      options: --security-opt seccomp=unconfined
+    steps:
+      - name: Quellcode holen
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
 
-  # Generate test packages when /generate-test-packages is commented on a PR
-  generate-test-packages:
-    if: github.event_name == 'issue_comment' && github.event.issue.pull_request
-    uses: linuxmint/github-actions/.github/workflows/generate-test-packages.yml@master
-    secrets: inherit
-    with:
-      comment_body: ${{ github.event.comment.body }}
-      comment_user: ${{ github.event.comment.user.login }}
-      comment_id: ${{ github.event.comment.id }}
-      issue_number: ${{ github.event.issue.number }}
-      ############################## Comma separated list - like 'linuxmint/xapp, linuxmint/cinnamon-desktop'
-      dependencies: linuxmint/xapp, linuxmint/cinnamon-desktop, linuxmint/cinnamon-translations
+      - name: Bauumgebung aktualisieren
+        shell: bash
+        run: |
+          echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections
+          sudo apt-get update
+          sudo apt-get -y dist-upgrade
+          sudo apt-get install -y python-is-python3
+
+      - name: Abhängigkeiten installieren
+        uses: linuxmint/github-actions/install-deps@master
+        with:
+          mint_version: ${{ matrix.mint_version }}
+          dependencies: linuxmint/xapp, linuxmint/cinnamon-desktop, linuxmint/cinnamon-translations
+
+      - name: Paket bauen und testen
+        uses: linuxmint/github-actions/real-build@master
