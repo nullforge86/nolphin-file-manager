@@ -113,6 +113,11 @@ struct NolphinWindowDetails
         GtkWidget *preview;
         gboolean show_preview;
         guint preview_width_handler_id;
+        /* Breite der Leiste beim letzten Einteilen und ob Nolphin selbst
+         * gerade den Teiler setzt (siehe workspace_apply_width()) */
+        gint workspace_applied_width;
+        gboolean workspace_setting_position;
+        guint workspace_apply_id;
 
         /* stack of recently-closed tab locations (most recent first),
          * for restoring the last closed tab. Owns a ref on each GFile. */

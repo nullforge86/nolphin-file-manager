@@ -11,13 +11,13 @@ Das Panel öffnet sich rechts im Arbeitsbereich. In der Menüleiste (**Alt**) st
 | Systeminformationen | Version, System, verfügbare Dienste und gefundene Werkzeuge |
 | Plugin-Status | welche Erweiterungen geladen wurden |
 
-Alle vier öffnen dasselbe Panel, jeweils auf einem eigenen Reiter.
+Alle vier öffnen dasselbe Panel, jeweils auf einem eigenen Reiter: **Protokolle**, **System**, **Plugins** und **Fehlerbericht**. Ist der Arbeitsbereich zu schmal für alle Reiter, wählst du sie oben aus einer Liste.
 
 ![Das Diagnose-Panel mit den Systeminformationen](../../ressourcen/bilder/panel-diagnose.png)
 
-## Systeminformationen
+## System
 
-Dieser Reiter zeigt:
+Der Reiter **System** zeigt:
 
 | Abschnitt | Inhalt |
 | --------- | ------ |
@@ -26,7 +26,7 @@ Dieser Reiter zeigt:
 | GVfs-Dienste | welche Adressarten dein System kennt, etwa `sftp`, `smb` oder `dav` |
 | Gefundene Werkzeuge | `zip`, `7z`, `rsync`, `git`, `gpg`, `pdfinfo` und weitere, jeweils mit Pfad oder dem Vermerk „fehlt“ |
 
-Fehlt ein Werkzeug, erklärt das meist, warum eine Funktion einen Hinweis statt eines Ergebnisses zeigt. **In die Zwischenablage kopieren** übernimmt den ganzen Text.
+Fehlt ein Werkzeug, erklärt das meist, warum eine Funktion einen Hinweis statt eines Ergebnisses zeigt. **Kopieren** übernimmt den ganzen Text in die Zwischenablage.
 
 ## Protokoll
 
@@ -34,7 +34,7 @@ Nolphin schreibt seine Meldungen lokal nach `~/.local/share/nolphin/logs/nolphin
 
 ## Fehlerbericht
 
-Der Fehlerbericht ist eine **Datei auf deinem Rechner** mit Versionen, Systeminformationen, Plugin-Status und den letzten 200 Zeilen des Protokolls. Nolphin **schickt nichts von selbst weg**. Wem du die Datei gibst, entscheidest du.
+Auf dem Reiter **Fehlerbericht** legt **Bericht erstellen …** eine **Datei auf deinem Rechner** an, mit Versionen, Systeminformationen, Plugin-Status und den letzten 200 Zeilen des Protokolls. Nolphin **schickt nichts von selbst weg**. Wem du die Datei gibst, entscheidest du.
 
 > **Tipp:** Schreib zum Bericht dazu, was du getan hast, was du erwartet hast und was stattdessen passiert ist. Damit lässt sich ein Fehler am schnellsten finden.
 

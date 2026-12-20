@@ -19,14 +19,14 @@ Rechtsklick → **Verschlüsseln …** verschlüsselt eine Datei mit **GPG** und
 | Allgemein | Typ, Ort, Änderungs- und Zugriffsdatum |
 | Zugriffsrechte | Lesen, Schreiben, Ausführen für Eigentümer, Gruppe und Andere |
 | Besitzer / Gruppe | wem die Datei gehört |
-| Lesen/Schreiben auf Inhalt anwenden | überträgt die Rechte eines Ordners auf alles, was darin liegt |
+| Auf Inhalt übertragen | überträgt die Rechte eines Ordners auf alles, was darin liegt |
 | Weitere Benutzer und Gruppen | **ACL**: zusätzliche Rechte für einzelne Personen oder Gruppen |
 
 > **Voraussetzung für ACL:** `getfacl` und `setfacl`. Über das Namensfeld und **Hinzufügen** gibst du einer weiteren Person oder Gruppe Rechte.
 
 ## Symbol wählen
 
-Ein Klick auf das große Symbol im Eigenschaften-Panel öffnet eine Auswahl, nach Kategorien geordnet und durchsuchbar. Dort suchst du ein neues Symbol für Ordner oder Dateien aus. Mit **Bild wählen …** nimmst du ein eigenes Bild.
+Ein Klick auf das große Symbol im Eigenschaften-Panel öffnet eine Auswahl. Oben wählst du die Kategorie aus einer Liste, daneben steht das Suchfeld. Die Suche läuft schon beim Tippen und durchsucht alle Symbole. Dort suchst du ein neues Symbol für Ordner oder Dateien aus. Mit **Bild wählen …** nimmst du ein eigenes Bild.
 
 ![Die Symbolauswahl mit Kategorien und Suchfeld](../../ressourcen/bilder/panel-symbol-waehlen.png)
 

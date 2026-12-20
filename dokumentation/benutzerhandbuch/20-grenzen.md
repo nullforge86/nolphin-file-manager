@@ -15,7 +15,7 @@ Nolphin ist noch in Entwicklung. Diese Seite sagt offen, was noch nicht geht.
 
 ### Eine Funktion zeigt „nicht installiert“ oder einen Hinweis.
 
-Nolphin benutzt Programme, die auf dem System installiert sind. Unter **Werkzeuge → System → Diagnose**, Reiter **Systeminformationen**, siehst du, was fehlt. Unter Linux Mint installierst du es meist mit `sudo apt install <Paket>`:
+Nolphin benutzt Programme, die auf dem System installiert sind. Unter **Werkzeuge → System → Diagnose**, Reiter **System**, siehst du, was fehlt. Unter Linux Mint installierst du es meist mit `sudo apt install <Paket>`:
 
 | Funktion | Paket |
 | -------- | ----- |
@@ -51,7 +51,7 @@ Nenn die Version von Nolphin und Linux Mint, beschreib das Problem und die Schri
 Startest du Nolphin aus dem Build-Ordner und nicht aus `/usr/…`, kennzeichnet es sich selbst:
 
 - Im **Fenstertitel** steht **[Entwicklung]**.
-- Unter **☰ Menü → Über Nolphin** und in der Diagnose unter **Systeminformationen** steht „Entwicklungsstand“. Die Diagnose nennt außerdem den Pfad, aus dem Nolphin gestartet wurde.
+- Unter **☰ Menü → Über Nolphin** und in der Diagnose auf dem Reiter **System** steht „Entwicklungsstand“. Die Diagnose nennt außerdem den Pfad, aus dem Nolphin gestartet wurde.
 - Der Entwicklungsstand läuft unter einer eigenen Kennung. Er kann also **neben** der installierten Version offen sein, ohne in deren Fenster zu landen.
 
 Die installierte Version hat keinen Zusatz im Titel.

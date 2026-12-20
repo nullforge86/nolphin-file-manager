@@ -10,6 +10,7 @@
 #include <config.h>
 
 #include "nolphin-tools.h"
+#include "nolphin-panel-layout.h"
 
 #include <glib/gi18n.h>
 #include <glib/gstdio.h>
@@ -557,15 +558,12 @@ nolphin_duplicates_page_new (NolphinWindow *window)
 				       G_TYPE_STRING, G_TYPE_BOOLEAN, G_TYPE_BOOLEAN);
 
 	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), NOLPHIN_PANEL_MARGIN);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_back_button_new (window), FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_heading_new (_("Duplikate finden")), FALSE, FALSE, 0);
 
-	intro = gtk_label_new (_("Sucht in einem Ordner (samt Unterordnern) nach Dateien mit gleichem Namen, gleicher Größe oder gleichem Inhalt. "
-				 "Gelöscht wird nur in den Papierkorb und nur nach Bestätigung."));
-	gtk_label_set_line_wrap (GTK_LABEL (intro), TRUE);
-	gtk_widget_set_halign (intro, GTK_ALIGN_START);
-	gtk_style_context_add_class (gtk_widget_get_style_context (intro), "dim-label");
+	intro = nolphin_panel_hint_new (_("Findet gleiche Dateien im Ordner und seinen Unterordnern. "
+					  "Gelöscht wird nur in den Papierkorb."));
 	gtk_box_pack_start (GTK_BOX (outer), intro, FALSE, FALSE, 0);
 
 	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
@@ -578,27 +576,28 @@ nolphin_duplicates_page_new (NolphinWindow *window)
 	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	d->mode_combo = gtk_combo_box_text_new ();
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->mode_combo), _("Gleicher Name"));
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->mode_combo), _("Gleiche Größe"));
-	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->mode_combo), _("Gleicher Inhalt (Prüfsumme)"));
+	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->mode_combo), _("Gleicher Inhalt"));
+	gtk_widget_set_tooltip_text (d->mode_combo, _("„Gleicher Inhalt“ vergleicht Prüfsummen und ist am genauesten."));
 	gtk_combo_box_set_active (GTK_COMBO_BOX (d->mode_combo), MODE_CHECKSUM);
-	gtk_box_pack_start (GTK_BOX (row), d->mode_combo, TRUE, TRUE, 0);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (row), d->mode_combo, NOLPHIN_PANEL_ROW_EXPAND);
 	d->hidden_check = gtk_check_button_new_with_label (_("Versteckte Dateien"));
-	gtk_box_pack_start (GTK_BOX (row), d->hidden_check, FALSE, FALSE, 0);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (row), d->hidden_check, 0);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	d->start_button = gtk_button_new_with_label (_("Suchen"));
 	gtk_style_context_add_class (gtk_widget_get_style_context (d->start_button), "suggested-action");
 	g_signal_connect (d->start_button, "clicked", G_CALLBACK (on_dup_start), d);
-	gtk_box_pack_start (GTK_BOX (row), d->start_button, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->start_button);
 	d->cancel_button = gtk_button_new_with_label (_("Abbrechen"));
 	g_signal_connect (d->cancel_button, "clicked", G_CALLBACK (on_dup_cancel), d);
-	gtk_box_pack_start (GTK_BOX (row), d->cancel_button, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->cancel_button);
 	d->spinner = gtk_spinner_new ();
-	gtk_box_pack_start (GTK_BOX (row), d->spinner, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->spinner);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
 	d->tree = gtk_tree_view_new_with_model (GTK_TREE_MODEL (d->store));
@@ -626,13 +625,15 @@ nolphin_duplicates_page_new (NolphinWindow *window)
 	gtk_container_add (GTK_CONTAINER (tree_scroller), d->tree);
 	gtk_box_pack_start (GTK_BOX (outer), tree_scroller, TRUE, TRUE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-	b = gtk_button_new_with_label (_("Alle außer der ersten markieren"));
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
+	b = gtk_button_new_with_label (_("Doppelte markieren"));
+	gtk_widget_set_tooltip_text (b, _("Markiert in jeder Gruppe alle Dateien außer der ersten"));
 	g_signal_connect (b, "clicked", G_CALLBACK (on_dup_mark_extras), d);
-	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
-	d->trash_button = gtk_button_new_with_label (_("Markierte in den Papierkorb"));
+	gtk_container_add (GTK_CONTAINER (row), b);
+	d->trash_button = gtk_button_new_with_label (_("In den Papierkorb"));
+	gtk_widget_set_tooltip_text (d->trash_button, _("Verschiebt die markierten Dateien in den Papierkorb"));
 	g_signal_connect (d->trash_button, "clicked", G_CALLBACK (on_dup_trash), d);
-	gtk_box_pack_start (GTK_BOX (row), d->trash_button, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->trash_button);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
 	d->status = gtk_label_new ("");

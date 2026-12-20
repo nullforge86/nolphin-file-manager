@@ -21,7 +21,7 @@ Alle ausgefüllten Bedingungen müssen **gleichzeitig** zutreffen. Leere Felder 
 | ------ | ------- |
 | Verschieben nach … | verschiebt die Dateien in den Zielordner |
 | Kopieren nach … | kopiert sie dorthin |
-| In den Papierkorb verschieben | legt sie in den Papierkorb |
+| In den Papierkorb | legt sie in den Papierkorb |
 | Befehl ausführen | startet für jede Datei einen Befehl, `%f` steht für die Datei, etwa `gzip %f` |
 
 Den Zielordner für Verschieben und Kopieren wählst du über **Zielordner …**. Befehle laufen **ohne Shell**, für jede Datei einzeln.

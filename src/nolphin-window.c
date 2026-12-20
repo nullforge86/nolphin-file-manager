@@ -52,6 +52,7 @@
 #include "nolphin-terminal.h"
 #include "nolphin-preview.h"
 #include "nolphin-workspace-panel.h"
+#include "nolphin-panel-layout.h"
 #include "nolphin-icon-view.h"
 #include "nolphin-list-view.h"
 #include "nolphin-statusbar.h"
@@ -621,85 +622,167 @@ save_sidebar_width_cb (gpointer user_data)
 	return FALSE;
 }
 
-#define NOLPHIN_PREVIEW_MIN_WIDTH 400
+/* --- Breite des Arbeitsbereichs (rechts) ---------------------------------
+ *
+ * Alle Seiten des Arbeitsbereichs sind gleich breit: ein fester Anteil der
+ * Fensterbreite (Einstellung "workspace-share"), aber nie schmaler als
+ * NOLPHIN_PANEL_MIN_WIDTH und nie breiter als NOLPHIN_WORKSPACE_MAX_WIDTH.
+ * Der Inhalt einer Seite kann die Leiste nicht breiter drücken; er passt
+ * sich an (siehe nolphin-panel-layout.c).
+ *
+ * Ausnahme ist die README-Anzeige der GID-Projekte (Seite "gid"): Sie
+ * behält wie bisher ihre eigene, gespeicherte Breite ("preview-width").
+ *
+ * Gespeichert wird nur, was der Benutzer selbst mit dem Teiler einstellt:
+ * für die README-Anzeige die Breite, sonst der Anteil an der Fensterbreite.
+ * Was GTK beim Einteilen von sich aus verschiebt, zählt nicht. */
+
+#define NOLPHIN_WORKSPACE_MAX_WIDTH 640
+#define NOLPHIN_README_MIN_WIDTH    400
+#define NOLPHIN_WORKSPACE_SHARE_MIN  15
+#define NOLPHIN_WORKSPACE_SHARE_MAX  60
 
 static gboolean
-save_preview_width_cb (gpointer user_data)
+workspace_shows_readme (NolphinWindow *window)
 {
-	NolphinWindow *window = user_data;
-	gint total, position, width;
+	return window->details->workspace_panel != NULL &&
+	       g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (window->details->workspace_panel)), "gid") == 0;
+}
 
-	window->details->preview_width_handler_id = 0;
+static gint
+workspace_wanted_width (NolphinWindow *window)
+{
+	gint width;
 
-
-	/* Mirrors save_terminal_height_cb: "position" is pack1's (the
-	 * file-view side's) extent, so the preview panel's own width is
-	 * total - position. */
-	total = gtk_widget_get_allocated_width (window->details->preview_hpaned);
-	position = gtk_paned_get_position (GTK_PANED (window->details->preview_hpaned));
-	width = total - position;
-
-	/* Zu schmale Werte stammen von noch nicht fertigem Layout beim
-	 * Start und dürfen den gespeicherten Wert nicht überschreiben. */
-	if (width < NOLPHIN_PREVIEW_MIN_WIDTH || total <= 1) {
-		return FALSE;
+	if (workspace_shows_readme (window)) {
+		return MAX (g_settings_get_int (nolphin_window_state, NOLPHIN_WINDOW_STATE_PREVIEW_WIDTH),
+			    NOLPHIN_README_MIN_WIDTH);
 	}
 
-	DEBUG ("Saving preview panel width: %d", width);
+	width = gtk_widget_get_allocated_width (GTK_WIDGET (window)) *
+		g_settings_get_int (nolphin_window_state, NOLPHIN_WINDOW_STATE_WORKSPACE_SHARE) / 100;
+	return CLAMP (width, NOLPHIN_PANEL_MIN_WIDTH, NOLPHIN_WORKSPACE_MAX_WIDTH);
+}
 
-	g_settings_set_int (nolphin_window_state,
-			    NOLPHIN_WINDOW_STATE_PREVIEW_WIDTH,
-			    width);
+/* Setzt den Teiler so, dass der Arbeitsbereich seine Breite bekommt. */
+static void
+workspace_apply_width (NolphinWindow *window)
+{
+	GtkWidget *paned = window->details->preview_hpaned;
+	gint total;
 
-	return FALSE;
+	if (paned == NULL || !window->details->show_preview) {
+		return;
+	}
+	total = gtk_widget_get_allocated_width (paned);
+	if (total <= 1) {
+		return;
+	}
+
+	window->details->workspace_applied_width = total;
+	window->details->workspace_setting_position = TRUE;
+	gtk_paned_set_position (GTK_PANED (paned), MAX (total - workspace_wanted_width (window), 1));
+	window->details->workspace_setting_position = FALSE;
 }
 
 static void
-preview_size_allocate_callback (GtkWidget *widget,
-				GtkAllocation *allocation,
-				gpointer user_data)
+workspace_page_changed (GtkStack   *stack,
+			GParamSpec *pspec,
+			gpointer    user_data)
+{
+	workspace_apply_width (NOLPHIN_WINDOW (user_data));
+}
+
+static gboolean
+save_workspace_width_cb (gpointer user_data)
 {
 	NolphinWindow *window = user_data;
+	gint total, width, window_width, share;
 
-	if (!gtk_widget_get_visible (widget)) {
+	window->details->preview_width_handler_id = 0;
+
+	/* "position" ist die Breite der Dateiansicht links vom Teiler */
+	total = gtk_widget_get_allocated_width (window->details->preview_hpaned);
+	width = total - gtk_paned_get_position (GTK_PANED (window->details->preview_hpaned));
+	window_width = gtk_widget_get_allocated_width (GTK_WIDGET (window));
+	if (total <= 1 || window_width <= 1) {
+		return G_SOURCE_REMOVE;
+	}
+
+	if (workspace_shows_readme (window)) {
+		DEBUG ("Saving README view width: %d", width);
+		g_settings_set_int (nolphin_window_state, NOLPHIN_WINDOW_STATE_PREVIEW_WIDTH,
+				    MAX (width, NOLPHIN_README_MIN_WIDTH));
+	} else {
+		share = CLAMP ((width * 100 + window_width / 2) / window_width,
+			       NOLPHIN_WORKSPACE_SHARE_MIN, NOLPHIN_WORKSPACE_SHARE_MAX);
+		DEBUG ("Saving workspace share: %d %%", share);
+		g_settings_set_int (nolphin_window_state, NOLPHIN_WINDOW_STATE_WORKSPACE_SHARE, share);
+	}
+	return G_SOURCE_REMOVE;
+}
+
+/* Zieht der Benutzer am Teiler? Dann ist die Maustaste gedrückt, die Breite
+ * der Leiste hat sich seit dem letzten Einteilen nicht geändert, und nicht
+ * Nolphin selbst setzt gerade die Position. */
+static void
+workspace_position_changed (GObject    *paned,
+			    GParamSpec *pspec,
+			    gpointer    user_data)
+{
+	NolphinWindow *window = user_data;
+	GdkWindow *gdk_window = gtk_widget_get_window (GTK_WIDGET (paned));
+	GdkSeat *seat;
+	GdkModifierType mask = 0;
+
+	if (window->details->workspace_setting_position || gdk_window == NULL ||
+	    !window->details->show_preview ||
+	    gtk_widget_get_allocated_width (GTK_WIDGET (paned)) != window->details->workspace_applied_width) {
+		return;
+	}
+	seat = gdk_display_get_default_seat (gtk_widget_get_display (GTK_WIDGET (paned)));
+	if (seat == NULL || gdk_seat_get_pointer (seat) == NULL) {
+		return;
+	}
+	gdk_window_get_device_position (gdk_window, gdk_seat_get_pointer (seat), NULL, NULL, &mask);
+	if ((mask & GDK_BUTTON1_MASK) == 0) {
 		return;
 	}
 
 	if (window->details->preview_width_handler_id != 0) {
 		g_source_remove (window->details->preview_width_handler_id);
-		window->details->preview_width_handler_id = 0;
 	}
-
 	window->details->preview_width_handler_id =
-		g_timeout_add (100, save_preview_width_cb, window);
+		g_timeout_add (300, save_workspace_width_cb, window);
 }
 
-/* Die gespeicherte Breite des rechten Bereichs gilt bei jeder Änderung der
- * Fensterbreite (auch beim Maximieren nach dem Start); eine vom Benutzer mit
- * dem Teiler gewählte Breite wird gespeichert und danach so beibehalten. */
+static gboolean
+workspace_apply_idle (gpointer user_data)
+{
+	NolphinWindow *window = user_data;
+
+	window->details->workspace_apply_id = 0;
+	workspace_apply_width (window);
+	return G_SOURCE_REMOVE;
+}
+
+/* Bei jeder Änderung der Fensterbreite (auch beim Maximieren nach dem
+ * Start) bekommt der Arbeitsbereich wieder seine Breite. Gesetzt wird sie
+ * erst nach der laufenden Größenverteilung: Eine Position, die mitten
+ * darin gesetzt wird, verwirft GTK wieder. */
 static void
 preview_hpaned_allocate_callback (GtkWidget     *widget,
 				  GtkAllocation *allocation,
 				  gpointer       user_data)
 {
 	NolphinWindow *window = user_data;
-	gint wanted_width, last_width;
 
-	if (allocation->width <= 1 || !window->details->show_preview) {
+	if (allocation->width <= 1 || !window->details->show_preview ||
+	    allocation->width == window->details->workspace_applied_width ||
+	    window->details->workspace_apply_id != 0) {
 		return;
 	}
-
-	last_width = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (widget), "nolphin-last-width"));
-	if (last_width == allocation->width) {
-		return;
-	}
-	g_object_set_data (G_OBJECT (widget), "nolphin-last-width", GINT_TO_POINTER (allocation->width));
-
-	wanted_width = MAX (g_settings_get_int (nolphin_window_state,
-						NOLPHIN_WINDOW_STATE_PREVIEW_WIDTH),
-			    NOLPHIN_PREVIEW_MIN_WIDTH);
-	gtk_paned_set_position (GTK_PANED (widget),
-				MAX (allocation->width - wanted_width, 1));
+	window->details->workspace_apply_id = g_idle_add (workspace_apply_idle, window);
 }
 
 /* side pane helpers */
@@ -1156,14 +1239,27 @@ nolphin_window_constructed (GObject *self)
 	window->details->workspace_panel = nolphin_workspace_panel_new (window,
 									 window->details->preview,
 									 window->details->terminal);
-	/* Nicht schrumpfbar: die Leiste behält ihre Mindestbreite, das Fenster
-	 * wird dafür notfalls breiter, statt den Inhalt abzuschneiden. */
-	gtk_paned_pack2 (GTK_PANED (window->details->preview_hpaned), window->details->workspace_panel, FALSE, FALSE);
+	/* Die Breite der Leiste legt nolphin-window.c fest, nicht ihr Inhalt:
+	 * Der Rollbereich meldet keine Mindestbreite der Seite nach oben. Die
+	 * Seiten passen sich der Breite an (nolphin-panel-layout.c); bleibt
+	 * doch etwas zu breit, erscheint eine Bildlaufleiste, statt dass die
+	 * Leiste wächst. Senkrecht rollt jede Seite selbst. */
+	{
+		GtkWidget *holder = gtk_scrolled_window_new (NULL, NULL);
+
+		gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (holder), GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
+		gtk_container_add (GTK_CONTAINER (holder), window->details->workspace_panel);
+		gtk_viewport_set_shadow_type (GTK_VIEWPORT (gtk_bin_get_child (GTK_BIN (holder))), GTK_SHADOW_NONE);
+		g_object_bind_property (window->details->workspace_panel, "visible",
+					holder, "visible", G_BINDING_SYNC_CREATE);
+		gtk_paned_pack2 (GTK_PANED (window->details->preview_hpaned), holder, FALSE, FALSE);
+	}
 	window->details->show_preview = FALSE;
 	window->details->show_terminal = FALSE;
 
-	g_signal_connect (window->details->workspace_panel, "size-allocate",
-			  G_CALLBACK (preview_size_allocate_callback), window);
+	/* Wechselt die Seite (README-Anzeige oder nicht), gilt ihre Breite */
+	g_signal_connect (window->details->workspace_panel, "notify::visible-child",
+			  G_CALLBACK (workspace_page_changed), window);
 
 	/* Symbolleiste am rechten Rand: one icon per tool, visible with
 	 * the ribbon */
@@ -1180,6 +1276,8 @@ nolphin_window_constructed (GObject *self)
 	}
 	g_signal_connect (window->details->preview_hpaned, "size-allocate",
 			  G_CALLBACK (preview_hpaned_allocate_callback), window);
+	g_signal_connect (window->details->preview_hpaned, "notify::position",
+			  G_CALLBACK (workspace_position_changed), window);
 
 	pane = nolphin_window_pane_new (window);
 	window->details->panes = g_list_prepend (window->details->panes, pane);
@@ -1367,6 +1465,14 @@ nolphin_window_finalize (GObject *object)
 	if (window->details->sidebar_width_handler_id != 0) {
 		g_source_remove (window->details->sidebar_width_handler_id);
 		window->details->sidebar_width_handler_id = 0;
+	}
+	if (window->details->preview_width_handler_id != 0) {
+		g_source_remove (window->details->preview_width_handler_id);
+		window->details->preview_width_handler_id = 0;
+	}
+	if (window->details->workspace_apply_id != 0) {
+		g_source_remove (window->details->workspace_apply_id);
+		window->details->workspace_apply_id = 0;
 	}
 
 	g_list_free_full (window->details->closed_tab_locations, g_object_unref);
@@ -4381,19 +4487,9 @@ nolphin_window_set_show_preview (NolphinWindow *window,
 	window->details->show_preview = show;
 
 	if (show) {
-		gint total, wanted_width;
-
-		total = gtk_widget_get_allocated_width (window->details->preview_hpaned);
-		if (total > 1) {
-			wanted_width = MAX (g_settings_get_int (nolphin_window_state,
-								NOLPHIN_WINDOW_STATE_PREVIEW_WIDTH),
-					    NOLPHIN_PREVIEW_MIN_WIDTH);
-			gtk_paned_set_position (GTK_PANED (window->details->preview_hpaned),
-						MAX (total - wanted_width, 1));
-		}
-
-		g_object_set_data (G_OBJECT (window->details->preview_hpaned), "nolphin-last-width", NULL);
 		gtk_widget_show (window->details->workspace_panel);
+		window->details->workspace_applied_width = 0;
+		workspace_apply_width (window);
 		nolphin_window_sync_preview_selection (window);
 	} else {
 		gtk_widget_hide (window->details->workspace_panel);

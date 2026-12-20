@@ -30,6 +30,7 @@
 #include <libnolphin-private/nolphin-file.h>
 #include "nolphin-view.h"
 #include "nolphin-window-slot.h"
+#include "nolphin-panel-layout.h"
 
 /* ------------------------------------------------------------------ */
 /* Typen                                                                */
@@ -1377,7 +1378,7 @@ tab_box (GitPage *p, GtkWidget *notebook, const gchar *id, const gchar *title)
 	gint idx;
 
 	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
-	gtk_container_set_border_width (GTK_CONTAINER (box), 10);
+	gtk_container_set_border_width (GTK_CONTAINER (box), NOLPHIN_PANEL_MARGIN);
 	gtk_container_add (GTK_CONTAINER (scroller), box);
 	idx = gtk_notebook_append_page (GTK_NOTEBOOK (notebook), scroller, gtk_label_new (title));
 	if (notebook == p->notebook) {
@@ -1410,6 +1411,23 @@ on_fill_from_selection (GtkButton *b, gpointer user_data)
 	g_ptr_array_free (fm, TRUE);
 }
 
+/* Formular am Ende von @box (neu, wenn dort noch keines steht): so stehen
+ * aufeinanderfolgende Felder einer Gruppe in einem gemeinsamen Raster. */
+static GtkWidget *
+field_form (GtkWidget *box)
+{
+	GList *kids = gtk_container_get_children (GTK_CONTAINER (box));
+	GList *last = g_list_last (kids);
+	GtkWidget *form = (last != NULL && NOLPHIN_IS_PANEL_FORM (last->data)) ? last->data : NULL;
+
+	g_list_free (kids);
+	if (form == NULL) {
+		form = nolphin_panel_form_new ();
+		gtk_box_pack_start (GTK_BOX (box), form, FALSE, FALSE, 0);
+	}
+	return form;
+}
+
 static void
 add_field_full (GitPage *p, GtkWidget *box, const gchar *name, const gchar *label, const gchar *placeholder,
 		gboolean multiline, const gchar *initial, gboolean selection_button)
@@ -1434,30 +1452,35 @@ add_field_full (GitPage *p, GtkWidget *box, const gchar *name, const gchar *labe
 		gtk_container_add (GTK_CONTAINER (sc), w);
 		gtk_box_pack_start (GTK_BOX (row), sc, FALSE, FALSE, 0);
 	} else {
-		/* Beschriftung links neben dem Feld statt darüber: spart eine Zeile. */
-		row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-		gtk_label_set_width_chars (GTK_LABEL (l), 13);
-		gtk_label_set_max_width_chars (GTK_LABEL (l), 13);
-		gtk_label_set_ellipsize (GTK_LABEL (l), PANGO_ELLIPSIZE_END);
-		gtk_widget_set_tooltip_text (l, label);
-		gtk_box_pack_start (GTK_BOX (row), l, FALSE, FALSE, 0);
+		/* Beschriftung neben dem Feld, bei wenig Platz darüber (Raster) */
+		GtkWidget *field;
+
 		w = gtk_entry_new ();
+		gtk_entry_set_width_chars (GTK_ENTRY (w), 6);
 		gtk_entry_set_placeholder_text (GTK_ENTRY (w), placeholder != NULL ? placeholder : "");
 		gtk_widget_set_tooltip_text (w, label);
-		gtk_box_pack_start (GTK_BOX (row), w, TRUE, TRUE, 0);
+		gtk_widget_set_hexpand (w, TRUE);
+		field = w;
 		if (selection_button) {
 			GtkWidget *bt = gtk_button_new_with_label (_("Auswahl"));
 
+			field = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+			gtk_box_pack_start (GTK_BOX (field), w, TRUE, TRUE, 0);
 			gtk_widget_set_tooltip_text (bt, _("Dateien aus dem Hauptfenster übernehmen"));
 			g_object_set_data_full (G_OBJECT (bt), "field", g_strdup (name), g_free);
 			g_signal_connect (bt, "clicked", G_CALLBACK (on_fill_from_selection), p);
-			gtk_box_pack_start (GTK_BOX (row), bt, FALSE, FALSE, 0);
+			gtk_box_pack_start (GTK_BOX (field), bt, FALSE, FALSE, 0);
 		}
+		gtk_label_set_line_wrap (GTK_LABEL (l), TRUE);
+		nolphin_panel_form_add_row_widget (NOLPHIN_PANEL_FORM (field_form (box)), l, field);
+		row = NULL;
 	}
 	if (initial != NULL) {
 		widget_set_text (w, initial);
 	}
-	gtk_box_pack_start (GTK_BOX (box), row, FALSE, FALSE, 0);
+	if (row != NULL) {
+		gtk_box_pack_start (GTK_BOX (box), row, FALSE, FALSE, 0);
+	}
 
 	arr = g_hash_table_lookup (p->fields, name);
 	if (arr == NULL) {
@@ -1501,6 +1524,8 @@ group_begin (GtkWidget *box, const gchar *caption, gboolean expanded)
 	gchar *m = g_markup_printf_escaped ("<small><b>%s</b></small>", caption);
 
 	gtk_label_set_markup (GTK_LABEL (l), m);
+	gtk_label_set_line_wrap (GTK_LABEL (l), TRUE);
+	gtk_label_set_xalign (GTK_LABEL (l), 0.0);
 	g_free (m);
 	gtk_expander_set_label_widget (GTK_EXPANDER (exp), l);
 	gtk_expander_set_expanded (GTK_EXPANDER (exp), expanded);
@@ -2663,7 +2688,7 @@ build_tab_quick (GitPage *p, GtkWidget *nb)
 	g = group_begin (b, _("3. Mit dem Server (z. B. GitHub)"), TRUE);
 	add_actions (p, g, NULL, acts_q_server);
 
-	g = group_begin (b, _("Server eintragen, klonen, neues Repository"), FALSE);
+	g = group_begin (b, _("Repository einrichten"), FALSE);
 	add_field (p, g, "remote", _("Name"), "origin", "origin");
 	add_field (p, g, "url", _("Adresse"), "https://github.com/name/projekt.git", NULL);
 	add_actions (p, g, NULL, acts_q_setup);
@@ -2697,7 +2722,7 @@ build_tab_changes (GitPage *p, GtkWidget *nb)
 	add_list (p, g, &list_stash);
 	add_actions (p, g, NULL, acts_stash);
 
-	g = group_begin (b, _("Nicht versionierte Dateien bereinigen"), FALSE);
+	g = group_begin (b, _("Unversionierte Dateien bereinigen"), FALSE);
 	add_actions (p, g, NULL, acts_clean);
 
 	g = group_begin (b, _("Repository anlegen oder klonen"), FALSE);
@@ -2730,7 +2755,7 @@ build_tab_branches (GitPage *p, GtkWidget *nb)
 	add_field (p, g, "newname", _("Neuer Name"), NULL, NULL);
 	add_actions (p, g, NULL, acts_branch);
 
-	g = group_begin (b, _("Zusammenführen und neu aufbauen"), FALSE);
+	g = group_begin (b, _("Merge und Rebase"), FALSE);
 	add_actions (p, g, NULL, acts_merge);
 
 	g = group_begin (b, _("Branches vergleichen"), FALSE);
@@ -2803,7 +2828,7 @@ build_tab_conflicts (GitPage *p, GtkWidget *nb)
 	arr = g_hash_table_lookup (p->fields, "cfile");
 	g_signal_connect (g_ptr_array_index (arr, 0), "changed", G_CALLBACK (on_cfile_changed), p);
 
-	l3 = gtk_label_new (_("Blau = lokal, Orange = Remote. Cursor in einen Bereich setzen und „Bereich: …“ wählen, oder von Hand bearbeiten."));
+	l3 = gtk_label_new (_("Blau = lokal, Orange = Remote. Cursor in einen Bereich setzen, dann „Bereich: …“ wählen."));
 	gtk_label_set_line_wrap (GTK_LABEL (l3), TRUE);
 	gtk_label_set_xalign (GTK_LABEL (l3), 0.0);
 	gtk_style_context_add_class (gtk_widget_get_style_context (l3), "dim-label");
@@ -2824,7 +2849,7 @@ build_tab_conflicts (GitPage *p, GtkWidget *nb)
 	gtk_box_pack_start (GTK_BOX (b), sc3, FALSE, FALSE, 0);
 	add_actions (p, b, NULL, acts_conf);
 
-	g = group_begin (b, _("Lokal und Remote nebeneinander"), FALSE);
+	g = group_begin (b, _("Lokal und Remote vergleichen"), FALSE);
 	h = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
 	col1 = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
 	col2 = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
@@ -2858,7 +2883,7 @@ build_tab_conflicts (GitPage *p, GtkWidget *nb)
 	gtk_box_pack_start (GTK_BOX (h), col2, TRUE, TRUE, 0);
 	gtk_box_pack_start (GTK_BOX (g), h, FALSE, FALSE, 0);
 
-	g = group_begin (b, _("Ganze Datei übernehmen, Merge abschließen"), FALSE);
+	g = group_begin (b, _("Ganze Datei, Merge abschließen"), FALSE);
 	add_actions (p, g, NULL, acts_conf_file);
 }
 
@@ -2874,8 +2899,7 @@ build_tab_github (GitPage *p, GtkWidget *nb)
 	gtk_label_set_ellipsize (GTK_LABEL (p->gh_status), PANGO_ELLIPSIZE_END);
 	gtk_style_context_add_class (gtk_widget_get_style_context (p->gh_status), "dim-label");
 	gtk_box_pack_start (GTK_BOX (outer), p->gh_status, FALSE, FALSE, 0);
-	gtk_notebook_set_scrollable (GTK_NOTEBOOK (inner), TRUE);
-	gtk_box_pack_start (GTK_BOX (outer), inner, TRUE, TRUE, 0);
+	gtk_box_pack_start (GTK_BOX (outer), nolphin_panel_tabs_new (inner), TRUE, TRUE, 0);
 	p->gh_notebook = inner;
 	g_signal_connect (outer, "map", G_CALLBACK (on_gh_map), p);
 
@@ -3014,7 +3038,7 @@ GtkWidget *
 nolphin_git_page_new (NolphinWindow *window, GtkWidget *quick_tab, GtkWidget *back_button)
 {
 	GitPage *p = g_new0 (GitPage, 1);
-	GtkWidget *root, *header, *refresh, *paned, *logbox, *bar, *clear, *copy, *sc;
+	GtkWidget *root, *header, *refresh, *paned, *logbox, *bar, *clear, *copy, *sc, *tabs;
 	GtkTextIter end;
 
 	p->window = window;
@@ -3037,8 +3061,8 @@ nolphin_git_page_new (NolphinWindow *window, GtkWidget *quick_tab, GtkWidget *ba
 	}
 
 	header = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-	gtk_widget_set_margin_start (header, 10);
-	gtk_widget_set_margin_end (header, 10);
+	gtk_widget_set_margin_start (header, NOLPHIN_PANEL_MARGIN);
+	gtk_widget_set_margin_end (header, NOLPHIN_PANEL_MARGIN);
 	p->status_label = gtk_label_new ("");
 	gtk_label_set_xalign (GTK_LABEL (p->status_label), 0.0);
 	gtk_label_set_ellipsize (GTK_LABEL (p->status_label), PANGO_ELLIPSIZE_END);
@@ -3053,8 +3077,8 @@ nolphin_git_page_new (NolphinWindow *window, GtkWidget *quick_tab, GtkWidget *ba
 		GtkWidget *tb = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
 		GtkCssProvider *css = gtk_css_provider_new ();
 
-		gtk_widget_set_margin_start (tb, 8);
-		gtk_widget_set_margin_end (tb, 8);
+		gtk_widget_set_margin_start (tb, NOLPHIN_PANEL_MARGIN);
+		gtk_widget_set_margin_end (tb, NOLPHIN_PANEL_MARGIN);
 		add_actions (p, tb, NULL, acts_toolbar);
 		gtk_box_pack_start (GTK_BOX (root), tb, FALSE, FALSE, 0);
 
@@ -3084,7 +3108,6 @@ nolphin_git_page_new (NolphinWindow *window, GtkWidget *quick_tab, GtkWidget *ba
 	log_view_style_updated (p->log_view, NULL);
 
 	p->notebook = gtk_notebook_new ();
-	gtk_notebook_set_scrollable (GTK_NOTEBOOK (p->notebook), TRUE);
 	if (quick_tab != NULL) {
 		gtk_notebook_append_page (GTK_NOTEBOOK (p->notebook), quick_tab, gtk_label_new (_("Schnell")));
 		g_hash_table_insert (p->tab_pages, g_strdup ("quick"), GINT_TO_POINTER (1));
@@ -3100,39 +3123,48 @@ nolphin_git_page_new (NolphinWindow *window, GtkWidget *quick_tab, GtkWidget *ba
 	gtk_notebook_set_current_page (GTK_NOTEBOOK (p->notebook), 0);
 
 	logbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
-	bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-	gtk_widget_set_margin_start (bar, 10);
-	gtk_widget_set_margin_end (bar, 10);
+	/* Was nicht in die Breite passt, steht im „⋯“-Menü; Fortschritt und
+	 * „Abbrechen“ bleiben immer sichtbar. */
+	bar = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_MENU, 6);
+	gtk_widget_set_margin_start (bar, NOLPHIN_PANEL_MARGIN);
+	gtk_widget_set_margin_end (bar, NOLPHIN_PANEL_MARGIN);
 	p->progress = gtk_progress_bar_new ();
 	gtk_widget_set_valign (p->progress, GTK_ALIGN_CENTER);
-	gtk_box_pack_start (GTK_BOX (bar), p->progress, TRUE, TRUE, 0);
+	/* Nur sichtbar, solange ein Befehl läuft (set_busy) */
+	gtk_widget_set_no_show_all (p->progress, TRUE);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (bar), p->progress, NOLPHIN_PANEL_ROW_EXPAND | NOLPHIN_PANEL_ROW_KEEP);
+	p->auto_chk = gtk_check_button_new_with_label (_("Build-Status nach Push"));
+	gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (p->auto_chk), TRUE);
+	gtk_widget_set_tooltip_text (p->auto_chk, _("Zeigt nach einem erfolgreichen Push die letzten GitHub-Actions-Läufe"));
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (bar), p->auto_chk, 0);
+	clear = gtk_button_new_with_label (_("Leeren"));
+	gtk_widget_set_tooltip_text (clear, _("Ausgabe leeren"));
+	g_signal_connect (clear, "clicked", G_CALLBACK (on_log_clear), p);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (bar), clear, 0);
+	copy = gtk_button_new_with_label (_("Kopieren"));
+	gtk_widget_set_tooltip_text (copy, _("Ausgabe kopieren"));
+	g_signal_connect (copy, "clicked", G_CALLBACK (on_log_copy), p);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (bar), copy, 0);
 	p->cancel_btn = gtk_button_new_with_label (_("Abbrechen"));
 	gtk_widget_set_sensitive (p->cancel_btn, FALSE);
 	g_signal_connect (p->cancel_btn, "clicked", G_CALLBACK (on_cancel_clicked), p);
-	gtk_box_pack_end (GTK_BOX (bar), p->cancel_btn, FALSE, FALSE, 0);
-	copy = gtk_button_new_with_label (_("Kopieren"));
-	g_signal_connect (copy, "clicked", G_CALLBACK (on_log_copy), p);
-	gtk_box_pack_end (GTK_BOX (bar), copy, FALSE, FALSE, 0);
-	clear = gtk_button_new_with_label (_("Leeren"));
-	g_signal_connect (clear, "clicked", G_CALLBACK (on_log_clear), p);
-	gtk_box_pack_end (GTK_BOX (bar), clear, FALSE, FALSE, 0);
-	p->auto_chk = gtk_check_button_new_with_label (_("Nach Push Build-Status zeigen"));
-	gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (p->auto_chk), TRUE);
-	gtk_widget_set_tooltip_text (p->auto_chk, _("Zeigt nach einem erfolgreichen Push die letzten GitHub-Actions-Läufe"));
-	gtk_box_pack_end (GTK_BOX (bar), p->auto_chk, FALSE, FALSE, 0);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (bar), p->cancel_btn, NOLPHIN_PANEL_ROW_KEEP);
 	gtk_box_pack_start (GTK_BOX (logbox), bar, FALSE, FALSE, 0);
 
 	sc = gtk_scrolled_window_new (NULL, NULL);
 	gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (sc), GTK_SHADOW_IN);
 	gtk_scrolled_window_set_min_content_height (GTK_SCROLLED_WINDOW (sc), 90);
 	gtk_container_add (GTK_CONTAINER (sc), p->log_view);
-	gtk_widget_set_margin_start (sc, 10);
-	gtk_widget_set_margin_end (sc, 10);
+	gtk_widget_set_margin_start (sc, NOLPHIN_PANEL_MARGIN);
+	gtk_widget_set_margin_end (sc, NOLPHIN_PANEL_MARGIN);
 	gtk_widget_set_margin_bottom (sc, 8);
 	gtk_box_pack_start (GTK_BOX (logbox), sc, TRUE, TRUE, 0);
 
 	paned = gtk_paned_new (GTK_ORIENTATION_VERTICAL);
-	gtk_paned_pack1 (GTK_PANED (paned), p->notebook, TRUE, FALSE);
+	tabs = nolphin_panel_tabs_new (p->notebook);
+	/* Die Auswahlliste fluchtet mit Kopfzeile, Knöpfen und Seiteninhalt */
+	nolphin_panel_tabs_set_margin (tabs, NOLPHIN_PANEL_MARGIN);
+	gtk_paned_pack1 (GTK_PANED (paned), tabs, TRUE, FALSE);
 	gtk_paned_pack2 (GTK_PANED (paned), logbox, FALSE, TRUE);
 	gtk_box_pack_start (GTK_BOX (root), paned, TRUE, TRUE, 0);
 

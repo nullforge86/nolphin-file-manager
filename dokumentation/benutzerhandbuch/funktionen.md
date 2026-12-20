@@ -102,7 +102,7 @@ Unter **Gehe zu** findest du Verlauf, häufig besuchte Orte und die offenen Reit
 
 ## Terminal
 
-Das Terminal (F4 oder Ansicht → Bereiche → Terminal) öffnet sich in einem eigenen Fenster im aktuellen Ordner. Du kannst es frei verschieben und groß ziehen, der Arbeitsbereich rechts bleibt dabei für Vorschau, Git und Co. frei. Schließt du das Fenster, bleiben Shell, Reiter und Verlauf erhalten: F4 holt es an derselben Stelle zurück. Erst mit dem Dateifenster endet auch das Terminal.
+Das Terminal (Werkzeuge → Terminal oder F4) öffnet sich in einem eigenen Fenster im aktuellen Ordner. Du kannst es frei verschieben und groß ziehen, der Arbeitsbereich rechts bleibt dabei für Vorschau, Git und Co. frei. Schließt du das Fenster, bleiben Shell, Reiter und Verlauf erhalten: F4 holt es an derselben Stelle zurück. Erst mit dem Dateifenster endet auch das Terminal.
 
 Über sein Menü „Terminal“ legst du weitere Reiter an und schließt sie wieder. „Leeren“ (Strg+L) und „Zurücksetzen und leeren“ zeichnen danach den Prompt neu. Bearbeiten → Einstellungen … öffnet die Terminal-Einstellungen im selben Fenster.
 

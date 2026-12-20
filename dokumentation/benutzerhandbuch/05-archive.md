@@ -13,7 +13,7 @@ Markier Dateien oder Ordner und wähl im Kontextmenü **Komprimieren …**. Das 
 | Einzeldateien: XZ, ZST, LZ4 | ✓ | ✓ |
 | CAB, ARJ, LZH, ISO, CPIO, RPM, DEB | – | ✓ (über `7z`) |
 
-Unter **Erweiterte Optionen** findest du **Passwort** und **Teilarchive**.
+Unter **Passwort und Teilarchive** (zum Aufklappen) findest du beides.
 
 Während Nolphin packt, siehst du den Fortschritt im Fenster für Dateivorgänge. Dort kannst du anhalten oder abbrechen. Brichst du ab, löscht Nolphin das halb fertige Archiv wieder.
 
@@ -35,6 +35,8 @@ Im Kontextmenü eines Archivs stehen drei Einträge:
 
 ![Archiv-Manager mit der Inhaltsliste einer ZIP-Datei](../../ressourcen/bilder/panel-archiv-manager.png)
 
+Die Schaltflächen stehen in einer Zeile. Was nicht hineinpasst, findest du im Menü **⋮** am Ende der Zeile. **Entpacken …** bleibt immer sichtbar.
+
 | Schaltfläche | Wirkung |
 | ------------ | ------- |
 | Entpacken … | markierte Einträge in einen Ordner entpacken |
@@ -49,7 +51,7 @@ Im Kontextmenü eines Archivs stehen drei Einträge:
 
 ## Wenn etwas fehlt
 
-Nolphin arbeitet mit den installierten Programmen `zip`, `unzip`, `tar`, `7z`, `zstd`, `lz4` und `xz`. Fehlt eines, steht das im Panel. Die Diagnose (**Werkzeuge → System → Diagnose**) zeigt unter **Systeminformationen**, welche Werkzeuge gefunden wurden. Nolphin übergibt Argumente nie über eine Shell, Dateinamen mit Sonderzeichen machen also keine Probleme.
+Nolphin arbeitet mit den installierten Programmen `zip`, `unzip`, `tar`, `7z`, `zstd`, `lz4` und `xz`. Fehlt eines, steht das im Panel. Die Diagnose (**Werkzeuge → System → Diagnose**) zeigt auf dem Reiter **System**, welche Werkzeuge gefunden wurden. Nolphin übergibt Argumente nie über eine Shell, Dateinamen mit Sonderzeichen machen also keine Probleme.
 
 ---
 

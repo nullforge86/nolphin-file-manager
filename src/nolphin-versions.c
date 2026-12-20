@@ -11,6 +11,7 @@
 #include <config.h>
 
 #include "nolphin-tools.h"
+#include "nolphin-panel-layout.h"
 
 #include <glib/gi18n.h>
 #include <glib/gstdio.h>
@@ -409,15 +410,13 @@ nolphin_versions_page_new (NolphinWindow *window)
 	d->store = gtk_list_store_new (VC_N, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING);
 
 	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), NOLPHIN_PANEL_MARGIN);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_back_button_new (window), FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_heading_new (_("Versionen")), FALSE, FALSE, 0);
 
-	intro = gtk_label_new (_("Nolphin sichert Versionen der Datei selbst (in ~/.local/share/nolphin/versions). "
-				 "Sie lassen sich wiederherstellen, löschen und bei Textdateien mit der aktuellen Datei vergleichen."));
-	gtk_label_set_line_wrap (GTK_LABEL (intro), TRUE);
-	gtk_widget_set_halign (intro, GTK_ALIGN_START);
-	gtk_style_context_add_class (gtk_widget_get_style_context (intro), "dim-label");
+	intro = nolphin_panel_hint_new (_("Sichert Stände einer Datei, die du später wiederherstellen kannst."));
+	gtk_widget_set_tooltip_text (intro, _("Die Versionen liegen in ~/.local/share/nolphin/versions. "
+					      "Bei Textdateien zeigt „Unterschiede“, was sich geändert hat."));
 	gtk_box_pack_start (GTK_BOX (outer), intro, FALSE, FALSE, 0);
 
 	d->file_label = gtk_label_new (_("(keine Datei gewählt)"));
@@ -426,14 +425,15 @@ nolphin_versions_page_new (NolphinWindow *window)
 	gtk_label_set_selectable (GTK_LABEL (d->file_label), TRUE);
 	gtk_box_pack_start (GTK_BOX (outer), d->file_label, FALSE, FALSE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	d->comment_entry = gtk_entry_new ();
 	gtk_entry_set_placeholder_text (GTK_ENTRY (d->comment_entry), _("Kommentar (optional)"));
-	gtk_box_pack_start (GTK_BOX (row), d->comment_entry, TRUE, TRUE, 0);
+	gtk_entry_set_width_chars (GTK_ENTRY (d->comment_entry), 12);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (row), d->comment_entry, NOLPHIN_PANEL_ROW_EXPAND);
 	b = gtk_button_new_with_label (_("Version speichern"));
 	gtk_style_context_add_class (gtk_widget_get_style_context (b), "suggested-action");
 	g_signal_connect (b, "clicked", G_CALLBACK (on_ver_save), d);
-	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), b);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
 	d->tree = gtk_tree_view_new_with_model (GTK_TREE_MODEL (d->store));
@@ -455,16 +455,16 @@ nolphin_versions_page_new (NolphinWindow *window)
 	gtk_container_add (GTK_CONTAINER (tree_scroller), d->tree);
 	gtk_box_pack_start (GTK_BOX (outer), tree_scroller, FALSE, TRUE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	b = gtk_button_new_with_label (_("Wiederherstellen"));
 	g_signal_connect (b, "clicked", G_CALLBACK (on_ver_restore), d);
-	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), b);
 	b = gtk_button_new_with_label (_("Unterschiede"));
 	g_signal_connect (b, "clicked", G_CALLBACK (on_ver_diff), d);
-	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), b);
 	b = gtk_button_new_with_label (_("Löschen"));
 	g_signal_connect (b, "clicked", G_CALLBACK (on_ver_delete), d);
-	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), b);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
 	d->status = gtk_label_new ("");

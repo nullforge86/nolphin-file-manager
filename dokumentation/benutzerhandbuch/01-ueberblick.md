@@ -42,7 +42,7 @@ Am **rechten Fensterrand** steht eine schmale Symbolleiste: Vorschau, Eigenschaf
 
 ## Nichts wird vorgetäuscht
 
-Fehlt ein Hilfsprogramm, etwa für die PDF-Vorschau oder ein Archivformat, sagt Nolphin das, statt so zu tun, als ginge es. Unter **Werkzeuge → System → Diagnose**, Reiter **Systeminformationen**, siehst du, welche Werkzeuge gefunden wurden.
+Fehlt ein Hilfsprogramm, etwa für die PDF-Vorschau oder ein Archivformat, sagt Nolphin das, statt so zu tun, als ginge es. Unter **Werkzeuge → System → Diagnose**, Reiter **System**, siehst du, welche Werkzeuge gefunden wurden.
 
 ## Wenige Dialoge
 

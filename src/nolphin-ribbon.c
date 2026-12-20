@@ -165,7 +165,6 @@ static const RibbonGroup share_groups[] = {
 static const RibbonItem panes_items[] = {
 	TOGGLE (NOLPHIN_ACTION_SHOW_HIDE_SIDEBAR, N_("Seitenleiste"), "view-list-bullet-symbolic"),
 	TOGGLE (NOLPHIN_ACTION_SHOW_HIDE_PREVIEW, N_("Arbeitsbereich"), "view-dual-symbolic"),
-	TOGGLE (NOLPHIN_ACTION_SHOW_HIDE_TERMINAL, N_("Terminal"), "utilities-terminal-symbolic"),
 	TOGGLE (NOLPHIN_ACTION_SHOW_HIDE_EXTRA_PANE, N_("Zwei Bereiche"), "view-continuous-symbolic|view-dual-symbolic"),
 	END_ITEMS
 };
@@ -252,8 +251,14 @@ static const RibbonItem many_files_items[] = {
 	END_ITEMS
 };
 
+/* Das Terminal steht direkt im Band: ein Klick öffnet es im aktuellen
+ * (oder gewählten) Ordner, ohne erst einen Abschnitt aufzuklappen. */
+static const RibbonItem terminal_items[] = {
+	CMD (NOLPHIN_ACTION_OPEN_IN_TERMINAL, N_("Terminal"), "utilities-terminal-symbolic"),
+	END_ITEMS
+};
+
 static const RibbonItem system_items[] = {
-	CMD (NOLPHIN_ACTION_OPEN_IN_TERMINAL, N_("Terminal hier"), "utilities-terminal-symbolic"),
 	CMD (NOLPHIN_ACTION_OPEN_AS_ROOT, N_("Als Verwalter"), "dialog-password-symbolic"),
 	CMD ("Build Deb Package", N_("DEB bauen"), "package-x-generic-symbolic"),
 	CMD ("Diag Logs", N_("Diagnose"), "dialog-information-symbolic"),
@@ -264,7 +269,8 @@ static const RibbonGroup tools_groups[] = {
 	SECTION (N_("Projekte"), "git-symbolic|emblem-shared-symbolic", project_items),
 	SECTION (N_("Ordner"), "folder-symbolic", folder_tool_items),
 	SECTION (N_("Mehrere Dateien"), "document-edit-symbolic", many_files_items),
-	SECTION (N_("System"), "utilities-terminal-symbolic", system_items),
+	DIRECT (terminal_items),
+	SECTION (N_("System"), "emblem-system-symbolic|preferences-system-symbolic", system_items),
 	END_GROUPS
 };
 

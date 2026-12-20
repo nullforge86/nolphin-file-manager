@@ -23,6 +23,8 @@ Rechtsklick auf eine Datei oder einen Ordner → **Git**. Die Seite öffnet sich
 
 Oben steht eine Leiste mit **Fetch**, **Pull**, **Push** und **Status**, die du von jedem Reiter aus erreichst. Darunter liegt das Ausgabefeld: Jeder Befehl zeigt dort, was er tut und ob er geklappt hat. Läuft etwas länger, kannst du es abbrechen. Vor Aktionen, die Daten kosten können, fragt die Seite nach.
 
+Ist der Arbeitsbereich zu schmal für alle Reiter, wählst du sie oben aus einer Liste. Über dem Ausgabefeld bleiben **Abbrechen** und der Fortschritt immer sichtbar. **Leeren**, **Kopieren** und „Build-Status nach Push“ rücken bei wenig Platz ins Menü **⋮**.
+
 ![Git-Seite mit den Schritten Änderungen, Speichern und Server](../../ressourcen/bilder/panel-git.png)
 
 ## Der Reiter „Schnell“

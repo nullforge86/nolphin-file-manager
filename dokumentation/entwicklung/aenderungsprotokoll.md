@@ -3,6 +3,21 @@
 Format: REQUIREMENT, DATEI, ÄNDERUNG, WARUM, TEST. Stand: 20. Dezember 2026.
 Unter TEST steht nur, was tatsächlich ausgeführt wurde: **Meson** = automatischer Test in `test/`, **GUI** = von Hand in der laufenden Anwendung geprüft.
 
+## Arbeitsbereich: feste Breite und Raster
+- REQUIREMENT: Die rechte Leiste soll eine einheitliche Breite haben und der Inhalt sich an die Fensterbreite anpassen. Was zu breit oder überladen ist, kommt in ein Auswahlmenü. Die README-Anzeige ist ausgenommen.
+- DATEI: `src/nolphin-panel-layout.{c,h}` (neu), `src/nolphin-window.c`, `src/nolphin-window-private.h`, `libnolphin-private/org.nolphin.gschema.xml`, `libnolphin-private/nolphin-global-preferences.h`, `src/nolphin-workspace-panel.c`, `src/nolphin-git-page.c`, `src/nolphin-diagnostics.c`, `src/nolphin-duplicates.c`, `src/nolphin-versions.c`, `src/nolphin-sync.c`, `src/nolphin-rules.c`, `src/nolphin-phone.c`, `src/nolphin-connect-server-dialog.c`, `src/nolphin-properties-panel.c`, `src/meson.build`, `test/test-nolphin-panel-layout.c`.
+- ÄNDERUNG: Breite = Anteil an der Fensterbreite (neuer Schlüssel `workspace-share`, Standard 25 %), mindestens 360, höchstens 640 Bildpunkte; gespeichert wird nur, wenn der Benutzer den Teiler zieht. Neue Bausteine: Formular (Beschriftung neben oder über dem Feld), Knopfreihe (Umbruch oder „⋮“-Menü), Reiter mit Auswahlliste. Alle Werkzeugseiten darauf umgebaut, einheitlicher Rand von 10 Bildpunkten, Beschriftungen gekürzt, Details in Tooltips. Die Seite „gid“ (README) behält ihre gespeicherte Breite (`preview-width`).
+- WARUM: Vorher bestimmte die breiteste Seite die Leiste (Git 642 Bildpunkte), und jede Änderung wurde als neue Breite gespeichert. Die Leiste wanderte, man musste sie immer wieder von Hand ziehen.
+- TEST: Meson „Panel layout test“ (Formular, Umbruch, „⋯“-Menü, Reiter-Auswahlliste bleibt stehen, Rand); alle 28 Meson-Tests grün. GUI unter Xvfb: Mindestbreite aller Seiten gemessen (alle ≤ 336, Git 289), Vorschau, Git, Server verbinden, Duplikate, Abgleichen, Diagnose, Regeln, Massenumbenennung, Versionen und Archiv bei 1600 Bildpunkten Fensterbreite angesehen.
+  Nicht in der Oberfläche angesehen: DEB-Ersteller, Archiv-Manager, Arbeitsbereiche, Handy (nur gemessen).
+
+## Eigenschaften und Terminal-Knopf
+- REQUIREMENT: Die Eigenschaften-Seite soll wie die anderen Seiten im Raster stehen. Die Kategorien der Symbolauswahl sollen in eine Auswahlliste. Das Terminal soll im Registerband mit einem Klick erreichbar sein, ohne doppelte Einträge.
+- DATEI: `src/nolphin-properties-panel.c`, `src/nolphin-ribbon.c`, `src/nolphin-view.c`, Benutzerhandbuch (`15-terminal.md`, `16-sicherheit.md`, `arbeitsbereich.md`, `funktionen.md`).
+- ÄNDERUNG: Eigenschaften: alle Beschriftungen in einer gemeinsamen Spalte (GtkSizeGroup), Formular statt fester Tabelle, Haken und Knöpfe in umbrechenden Reihen, Rand 10 Bildpunkte; „Lesen/Schreiben auf Inhalt anwenden“ heißt „Auf Inhalt übertragen“. Symbolauswahl: Kategorien als Auswahlliste über dem Raster, Spaltenzahl nach Breite, Knopf „Durchsuchen“ entfällt (die Suche läuft beim Tippen); die Spaltenbreite wird nach dem Einteilen gesetzt. Registerband: „Terminal“ steht direkt unter „Werkzeuge“; „Terminal hier“ unter „System“ und „Terminal“ unter „Ansicht → Bereiche“ entfallen; „System“ hat ein Zahnrad statt des Terminal-Symbols. Tooltip „im gewähltem Ordner“ korrigiert.
+- WARUM: Die ACL-Reihe und die nicht sichtbare Symbolauswahl machten die Seite breiter als die Leiste, rechts fehlte der Rand. Das Symbolraster blieb beim ersten Öffnen leer, weil GTK eine Breitenänderung mitten im Einteilen verwirft. Die Gruppe „System“ sah aus wie der Terminal-Knopf, öffnete aber nur die Gruppe.
+- TEST: alle 28 Meson-Tests grün. GUI unter Xvfb: Eigenschaften eines Ordners, Symbolauswahl (Kategorie wechseln, Suche „folder“), Registerband „Werkzeuge“, „System“ und „Ansicht → Bereiche“, Klick auf „Terminal“ öffnet das Terminal-Fenster. Auf dem Cinnamon-Desktop des Benutzers: „Terminal hier“ der installierten Version öffnet das Terminal.
+
 ## Vorschau und Metadaten
 - REQUIREMENT: Erweiterte Vorschau (PDF, Video, Audio); Bewertung, Tags, Kommentar.
 - DATEI: `libnolphin-private/nolphin-media.{c,h}`, `src/nolphin-preview.c`.

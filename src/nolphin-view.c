@@ -10583,7 +10583,7 @@ static const GtkActionEntry directory_view_entries[] = {
 				 G_CALLBACK (action_open_new_tab_callback) },
   /* name, stock id */         { NOLPHIN_ACTION_OPEN_IN_TERMINAL, "xsi-utilities-terminal-symbolic",
   /* label, accelerator */       N_("Im Terminal öffnen"), "<shift>F4",
-  /* tooltip */                  N_("Terminal im gewähltem Ordner öffnen"),
+  /* tooltip */                  N_("Terminal im gewählten Ordner öffnen"),
 				 G_CALLBACK (action_open_in_terminal_callback) },
   /* name, stock id */         { NOLPHIN_ACTION_PHONE_SEND, "send-to-symbolic",
   /* label, accelerator */       N_("An Handy senden"), NULL,

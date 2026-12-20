@@ -53,7 +53,7 @@ Innerhalb einer Gruppe sortierst du wie gewohnt. Nolphin merkt sich die Gruppier
 
 ## Netzwerk
 
-Über **Teilen → Mit Server verbinden** im Band (oder ☰ Menü → Mit Server verbinden …) bindest du Netzwerkorte ein. Das Formular öffnet sich rechts im Arbeitsbereich, der Server danach im selben Fenster. Nolphin nutzt dafür GVfs. Welche Dienste auf deinem System zur Verfügung stehen, etwa SMB, SFTP, FTP oder WebDAV, zeigt die Diagnose (**Werkzeuge → System → Diagnose**) unter **Systeminformationen**.
+Über **Teilen → Mit Server verbinden** im Band (oder ☰ Menü → Mit Server verbinden …) bindest du Netzwerkorte ein. Das Formular öffnet sich rechts im Arbeitsbereich, der Server danach im selben Fenster. Nolphin nutzt dafür GVfs. Welche Dienste auf deinem System zur Verfügung stehen, etwa SMB, SFTP, FTP oder WebDAV, zeigt die Diagnose (**Werkzeuge → System → Diagnose**) auf dem Reiter **System**.
 
 ## Gehe zu
 

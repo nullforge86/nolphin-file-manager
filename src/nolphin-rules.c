@@ -11,6 +11,7 @@
 #include <config.h>
 
 #include "nolphin-tools.h"
+#include "nolphin-panel-layout.h"
 
 #include <glib/gi18n.h>
 #include <string.h>
@@ -635,24 +636,11 @@ rules_page_free (gpointer data)
 	g_free (d);
 }
 
-static GtkWidget *
-labeled (const gchar *text, GtkWidget *widget)
-{
-	GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-	GtkWidget *l = gtk_label_new (text);
-
-	gtk_widget_set_size_request (l, 90, -1);
-	gtk_widget_set_halign (l, GTK_ALIGN_START);
-	gtk_box_pack_start (GTK_BOX (row), l, FALSE, FALSE, 0);
-	gtk_box_pack_start (GTK_BOX (row), widget, TRUE, TRUE, 0);
-	return row;
-}
-
 GtkWidget *
 nolphin_rules_page_new (NolphinWindow *window)
 {
 	RulesPage *d = g_new0 (RulesPage, 1);
-	GtkWidget *outer, *scroller, *row, *tree_scroller, *intro, *frame_label, *b;
+	GtkWidget *outer, *scroller, *row, *tree_scroller, *intro, *frame_label, *b, *form;
 	GtkCellRenderer *renderer;
 	GtkTreeViewColumn *column;
 
@@ -660,16 +648,13 @@ nolphin_rules_page_new (NolphinWindow *window)
 	d->store = gtk_list_store_new (RC_N, G_TYPE_BOOLEAN, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING);
 
 	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), NOLPHIN_PANEL_MARGIN);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_back_button_new (window), FALSE, FALSE, 0);
 	d->heading = nolphin_tools_heading_new (_("Regeln anwenden"));
 	gtk_box_pack_start (GTK_BOX (outer), d->heading, FALSE, FALSE, 0);
 
-	intro = gtk_label_new (_("Wenn die Bedingungen zutreffen, dann die Aktion – nur manuell und erst nach der Vorschau. "
-				 "Alle ausgefüllten Bedingungen müssen gleichzeitig zutreffen."));
-	gtk_label_set_line_wrap (GTK_LABEL (intro), TRUE);
-	gtk_widget_set_halign (intro, GTK_ALIGN_START);
-	gtk_style_context_add_class (gtk_widget_get_style_context (intro), "dim-label");
+	intro = nolphin_panel_hint_new (_("Alle ausgefüllten Bedingungen müssen zutreffen. "
+					  "Ausgeführt wird erst nach der Vorschau."));
 	gtk_box_pack_start (GTK_BOX (outer), intro, FALSE, FALSE, 0);
 
 	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
@@ -699,11 +684,14 @@ nolphin_rules_page_new (NolphinWindow *window)
 		}
 	}
 	gtk_combo_box_set_active (GTK_COMBO_BOX (d->cat_combo), 0);
-	gtk_box_pack_start (GTK_BOX (outer), labeled (_("Dateityp:"), d->cat_combo), FALSE, FALSE, 0);
+	form = nolphin_panel_form_new ();
+	gtk_box_pack_start (GTK_BOX (outer), form, FALSE, FALSE, 0);
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Dateityp:"), d->cat_combo);
 
 	d->name_entry = gtk_entry_new ();
-	gtk_entry_set_placeholder_text (GTK_ENTRY (d->name_entry), _("Name mit Platzhaltern, z. B. *.jpg"));
-	gtk_box_pack_start (GTK_BOX (outer), labeled (_("Name:"), d->name_entry), FALSE, FALSE, 0);
+	gtk_entry_set_placeholder_text (GTK_ENTRY (d->name_entry), _("z. B. *.jpg"));
+	gtk_widget_set_tooltip_text (d->name_entry, _("Name mit Platzhaltern: * für beliebig viele, ? für ein Zeichen"));
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Name:"), d->name_entry);
 
 	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
 	d->size_combo = gtk_combo_box_text_new ();
@@ -712,10 +700,11 @@ nolphin_rules_page_new (NolphinWindow *window)
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->size_combo), _("kleiner als"));
 	gtk_combo_box_set_active (GTK_COMBO_BOX (d->size_combo), 0);
 	d->size_spin = gtk_spin_button_new_with_range (0, 100000000, 1);
+	gtk_entry_set_width_chars (GTK_ENTRY (d->size_spin), 6);
 	gtk_box_pack_start (GTK_BOX (row), d->size_combo, TRUE, TRUE, 0);
 	gtk_box_pack_start (GTK_BOX (row), d->size_spin, FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (row), gtk_label_new (_("KiB")), FALSE, FALSE, 0);
-	gtk_box_pack_start (GTK_BOX (outer), labeled (_("Größe:"), row), FALSE, FALSE, 0);
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Größe:"), row);
 
 	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
 	d->date_combo = gtk_combo_box_text_new ();
@@ -724,10 +713,11 @@ nolphin_rules_page_new (NolphinWindow *window)
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->date_combo), _("neuer als"));
 	gtk_combo_box_set_active (GTK_COMBO_BOX (d->date_combo), 0);
 	d->date_spin = gtk_spin_button_new_with_range (0, 36500, 1);
+	gtk_entry_set_width_chars (GTK_ENTRY (d->date_spin), 5);
 	gtk_box_pack_start (GTK_BOX (row), d->date_combo, TRUE, TRUE, 0);
 	gtk_box_pack_start (GTK_BOX (row), d->date_spin, FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (row), gtk_label_new (_("Tage")), FALSE, FALSE, 0);
-	gtk_box_pack_start (GTK_BOX (outer), labeled (_("Änderung:"), row), FALSE, FALSE, 0);
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Änderung:"), row);
 
 	frame_label = gtk_label_new (NULL);
 	gtk_label_set_markup (GTK_LABEL (frame_label), _("<b>… dann</b>"));
@@ -737,7 +727,7 @@ nolphin_rules_page_new (NolphinWindow *window)
 	d->action_combo = gtk_combo_box_text_new ();
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->action_combo), _("Verschieben nach …"));
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->action_combo), _("Kopieren nach …"));
-	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->action_combo), _("In den Papierkorb verschieben"));
+	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->action_combo), _("In den Papierkorb"));
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->action_combo), _("Befehl ausführen"));
 	gtk_combo_box_set_active (GTK_COMBO_BOX (d->action_combo), ACT_MOVE);
 	g_signal_connect (d->action_combo, "changed", G_CALLBACK (on_rules_action_changed), d);
@@ -753,19 +743,20 @@ nolphin_rules_page_new (NolphinWindow *window)
 	gtk_box_pack_start (GTK_BOX (row), d->target_button, FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 	d->command_entry = gtk_entry_new ();
-	gtk_entry_set_placeholder_text (GTK_ENTRY (d->command_entry), _("Befehl, %f steht für die Datei, z. B. gzip %f"));
+	gtk_entry_set_placeholder_text (GTK_ENTRY (d->command_entry), _("Befehl, z. B. gzip %f"));
+	gtk_widget_set_tooltip_text (d->command_entry, _("%f steht für die jeweilige Datei"));
 	gtk_box_pack_start (GTK_BOX (outer), d->command_entry, FALSE, FALSE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	d->preview_button = gtk_button_new_with_label (_("Vorschau"));
 	gtk_style_context_add_class (gtk_widget_get_style_context (d->preview_button), "suggested-action");
 	g_signal_connect (d->preview_button, "clicked", G_CALLBACK (on_rules_preview), d);
-	gtk_box_pack_start (GTK_BOX (row), d->preview_button, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->preview_button);
 	d->apply_button = gtk_button_new_with_label (_("Anwenden"));
 	g_signal_connect (d->apply_button, "clicked", G_CALLBACK (on_rules_apply), d);
-	gtk_box_pack_start (GTK_BOX (row), d->apply_button, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->apply_button);
 	d->spinner = gtk_spinner_new ();
-	gtk_box_pack_start (GTK_BOX (row), d->spinner, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->spinner);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
 	d->tree = gtk_tree_view_new_with_model (GTK_TREE_MODEL (d->store));

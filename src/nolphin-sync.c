@@ -11,6 +11,7 @@
 #include <config.h>
 
 #include "nolphin-tools.h"
+#include "nolphin-panel-layout.h"
 
 #include <glib/gi18n.h>
 #include <glib/gstdio.h>
@@ -518,39 +519,46 @@ nolphin_sync_page_new (NolphinWindow *window)
 	gtk_list_store_set (d->choice_model, &it, 0, _("Beide behalten"), -1);
 
 	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), NOLPHIN_PANEL_MARGIN);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_back_button_new (window), FALSE, FALSE, 0);
-	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_heading_new (_("Ordner vergleichen und synchronisieren")), FALSE, FALSE, 0);
+	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_heading_new (_("Ordner abgleichen")), FALSE, FALSE, 0);
 
-	intro = gtk_label_new (_("Vergleicht zwei Ordner (über rsync) und kopiert nur das, was neu oder geändert ist, in eine Richtung. "
-				 "Zuerst gibt es immer eine Vorschau; im Ziel wird nie etwas gelöscht."));
-	gtk_label_set_line_wrap (GTK_LABEL (intro), TRUE);
-	gtk_widget_set_halign (intro, GTK_ALIGN_START);
-	gtk_style_context_add_class (gtk_widget_get_style_context (intro), "dim-label");
+	intro = nolphin_panel_hint_new (_("Kopiert Neues und Geändertes in eine Richtung. "
+					  "Im Ziel wird nie etwas gelöscht."));
+	gtk_widget_set_tooltip_text (intro, _("Arbeitet mit rsync. Vor dem Kopieren zeigt „Vergleichen“ immer, was sich ändern würde."));
 	gtk_box_pack_start (GTK_BOX (outer), intro, FALSE, FALSE, 0);
 
 	gtk_box_pack_start (GTK_BOX (outer), folder_row (d, _("Lokaler Ordner"), TRUE, &d->local_label), FALSE, FALSE, 0);
-	gtk_box_pack_start (GTK_BOX (outer), folder_row (d, _("Zielordner (auch eingebundener Netzwerkordner)"), FALSE, &d->remote_label), FALSE, FALSE, 0);
+	row = folder_row (d, _("Zielordner"), FALSE, &d->remote_label);
+	gtk_widget_set_tooltip_text (row, _("Auch ein eingebundener Netzwerkordner"));
+	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
-	d->direction_combo = gtk_combo_box_text_new ();
-	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->direction_combo), _("Lokal → Ziel"));
-	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->direction_combo), _("Ziel → Lokal"));
-	gtk_combo_box_set_active (GTK_COMBO_BOX (d->direction_combo), 0);
-	gtk_box_pack_start (GTK_BOX (outer), d->direction_combo, FALSE, FALSE, 0);
+	{
+		GtkWidget *form = nolphin_panel_form_new ();
 
-	d->checksum_check = gtk_check_button_new_with_label (_("Inhalt prüfen (Prüfsumme, langsamer)"));
+		d->direction_combo = gtk_combo_box_text_new ();
+		gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->direction_combo), _("Lokal → Ziel"));
+		gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->direction_combo), _("Ziel → Lokal"));
+		gtk_combo_box_set_active (GTK_COMBO_BOX (d->direction_combo), 0);
+		nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Richtung"), d->direction_combo);
+		gtk_box_pack_start (GTK_BOX (outer), form, FALSE, FALSE, 0);
+	}
+
+	d->checksum_check = gtk_check_button_new_with_label (_("Inhalt vergleichen (langsamer)"));
+	gtk_widget_set_tooltip_text (d->checksum_check, _("Vergleicht Prüfsummen statt nur Größe und Datum"));
 	gtk_box_pack_start (GTK_BOX (outer), d->checksum_check, FALSE, FALSE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-	d->compare_button = gtk_button_new_with_label (_("Vergleichen (Vorschau)"));
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
+	d->compare_button = gtk_button_new_with_label (_("Vergleichen"));
+	gtk_widget_set_tooltip_text (d->compare_button, _("Zeigt, was kopiert würde, ohne etwas zu ändern"));
 	gtk_style_context_add_class (gtk_widget_get_style_context (d->compare_button), "suggested-action");
 	g_signal_connect (d->compare_button, "clicked", G_CALLBACK (on_sync_compare), d);
-	gtk_box_pack_start (GTK_BOX (row), d->compare_button, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->compare_button);
 	d->sync_button = gtk_button_new_with_label (_("Synchronisieren"));
 	g_signal_connect (d->sync_button, "clicked", G_CALLBACK (on_sync_apply), d);
-	gtk_box_pack_start (GTK_BOX (row), d->sync_button, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->sync_button);
 	d->spinner = gtk_spinner_new ();
-	gtk_box_pack_start (GTK_BOX (row), d->spinner, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), d->spinner);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
 	d->tree = gtk_tree_view_new_with_model (GTK_TREE_MODEL (d->store));

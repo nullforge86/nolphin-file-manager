@@ -17,9 +17,9 @@
 ## Aufräumen
 
 1. **Suchen.** Die Treffer erscheinen **in Gruppen**, etwa „2 Dateien, je 100 Bytes“.
-2. **Alle außer der ersten markieren** setzt in jeder Gruppe bei allen Dateien bis auf eine einen Haken. So bleibt von jeder Gruppe ein Original übrig.
+2. **Doppelte markieren** setzt in jeder Gruppe bei allen Dateien bis auf eine einen Haken. So bleibt von jeder Gruppe ein Original übrig.
 3. Schau die Haken durch und änder sie, wo nötig.
-4. **Markierte in den Papierkorb**.
+4. **In den Papierkorb**.
 
 Unter der Liste steht, wie viele Gruppen es gibt und wie viel Platz du gewinnen kannst.
 

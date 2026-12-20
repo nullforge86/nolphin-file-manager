@@ -7,6 +7,7 @@
 
 #include "nolphin-diagnostics.h"
 #include "nolphin-workspace-panel.h"
+#include "nolphin-panel-layout.h"
 
 #include <glib/gi18n.h>
 #include <glib/gstdio.h>
@@ -434,7 +435,7 @@ nolphin_diagnostics_page_new (NolphinWindow *window)
 	d->window = window;
 
 	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), NOLPHIN_PANEL_MARGIN);
 
 	back = gtk_button_new_with_label (_("Zur Vorschau"));
 	gtk_button_set_image (GTK_BUTTON (back), gtk_image_new_from_icon_name ("go-previous-symbolic", GTK_ICON_SIZE_BUTTON));
@@ -449,7 +450,8 @@ nolphin_diagnostics_page_new (NolphinWindow *window)
 	gtk_box_pack_start (GTK_BOX (outer), title, FALSE, FALSE, 0);
 
 	d->notebook = gtk_notebook_new ();
-	gtk_box_pack_start (GTK_BOX (outer), d->notebook, TRUE, TRUE, 0);
+	/* Reicht die Breite nicht für alle Reiter, wird daraus eine Auswahlliste */
+	gtk_box_pack_start (GTK_BOX (outer), nolphin_panel_tabs_new (d->notebook), TRUE, TRUE, 0);
 
 	/* Protokolle */
 	box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
@@ -466,9 +468,10 @@ nolphin_diagnostics_page_new (NolphinWindow *window)
 	gtk_container_set_border_width (GTK_CONTAINER (box), 8);
 	scroller = text_view_in_scroller (&d->system_view);
 	gtk_box_pack_start (GTK_BOX (box), scroller, TRUE, TRUE, 0);
-	b = button_row_with (_("In die Zwischenablage kopieren"), G_CALLBACK (on_copy_system_clicked), d);
+	b = button_row_with (_("Kopieren"), G_CALLBACK (on_copy_system_clicked), d);
+	gtk_widget_set_tooltip_text (b, _("Systeminformationen in die Zwischenablage kopieren"));
 	gtk_box_pack_start (GTK_BOX (box), b, FALSE, FALSE, 0);
-	tab = gtk_label_new (_("Systeminformationen"));
+	tab = gtk_label_new (_("System"));
 	gtk_notebook_append_page (GTK_NOTEBOOK (d->notebook), box, tab);
 
 	/* Plugin-Status */
@@ -476,22 +479,22 @@ nolphin_diagnostics_page_new (NolphinWindow *window)
 	gtk_container_set_border_width (GTK_CONTAINER (box), 8);
 	scroller = text_view_in_scroller (&d->plugin_view);
 	gtk_box_pack_start (GTK_BOX (box), scroller, TRUE, TRUE, 0);
-	tab = gtk_label_new (_("Plugin-Status"));
+	tab = gtk_label_new (_("Plugins"));
 	gtk_notebook_append_page (GTK_NOTEBOOK (d->notebook), box, tab);
 
 	/* Fehlerbericht */
 	box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
 	gtk_container_set_border_width (GTK_CONTAINER (box), 8);
-	intro = gtk_label_new (_("Erzeugt eine Textdatei mit Systeminformationen, Plugin-Status und den letzten Protokollzeilen. "
-				 "Sie wird nur lokal gespeichert und nie automatisch gesendet."));
-	gtk_label_set_line_wrap (GTK_LABEL (intro), TRUE);
-	gtk_widget_set_halign (intro, GTK_ALIGN_START);
+	intro = nolphin_panel_hint_new (_("Eine Textdatei mit System, Plugins und den letzten Protokollzeilen. "
+					  "Sie bleibt auf deinem Rechner und wird nie gesendet."));
 	gtk_box_pack_start (GTK_BOX (box), intro, FALSE, FALSE, 0);
-	b = button_row_with (_("Fehlerbericht erstellen …"), G_CALLBACK (on_report_clicked), d);
+	b = button_row_with (_("Bericht erstellen …"), G_CALLBACK (on_report_clicked), d);
 	gtk_style_context_add_class (gtk_widget_get_style_context (b), "suggested-action");
 	gtk_box_pack_start (GTK_BOX (box), b, FALSE, FALSE, 0);
 	d->report_status = gtk_label_new ("");
 	gtk_label_set_line_wrap (GTK_LABEL (d->report_status), TRUE);
+	gtk_label_set_line_wrap_mode (GTK_LABEL (d->report_status), PANGO_WRAP_WORD_CHAR);
+	gtk_label_set_xalign (GTK_LABEL (d->report_status), 0.0);
 	gtk_label_set_selectable (GTK_LABEL (d->report_status), TRUE);
 	gtk_widget_set_halign (d->report_status, GTK_ALIGN_START);
 	gtk_box_pack_start (GTK_BOX (box), d->report_status, FALSE, FALSE, 0);

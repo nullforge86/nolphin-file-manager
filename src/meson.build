@@ -52,6 +52,7 @@ nolphinCommon_sources = [
   'nolphin-rules.c',
   'nolphin-sync.c',
   'nolphin-tools.c',
+  'nolphin-panel-layout.c',
   'nolphin-versions.c',
   'nolphin-location-stats.c',
   'nolphin-location-entry.c',
@@ -178,7 +179,8 @@ nolphin_connect_server = executable('nolphin-connect-server',
     'nolphin-bookmark-list.c',
     'nolphin-connect-server-dialog.c',
     'nolphin-connect-server-dialog-main.c',
-    'nolphin-connect-server-operation.c'
+    'nolphin-connect-server-operation.c',
+    'nolphin-panel-layout.c'
   ],
   include_directories: [ rootInclude, ],
   c_args: nolphin_definitions,

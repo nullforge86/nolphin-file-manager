@@ -19,6 +19,7 @@
 #include <libnolphin-private/nolphin-file-chooser-preview.h>
 
 #include "nolphin-properties-panel.h"
+#include "nolphin-panel-layout.h"
 
 #include <glib/gi18n.h>
 #include <string.h>
@@ -39,6 +40,9 @@ struct _NolphinPropertiesPanel
 	GtkWidget *stack;       /* "info" (Eigenschaften) / "icons" (Symbol wählen) */
 	GtkWidget *content;
 	GtkWidget *status_label;
+	/* Alle Beschriftungen links bekommen dieselbe Breite: Werte, Haken
+	 * und Auswahllisten stehen in jedem Abschnitt an derselben Kante. */
+	GtkSizeGroup *label_group;
 
 	/* Symbol-Wähler (zweite Seite des Stacks) */
 	GtkWidget *icon_cats;
@@ -50,6 +54,7 @@ struct _NolphinPropertiesPanel
 	GtkListStore *icon_store;
 	GPtrArray *icon_names;   /* alle Treffer der Kategorie; das Raster zeigt nur einen Teil */
 	guint icon_shown;
+	guint icon_width_id;     /* Leerlauf-Quelle: Spaltenbreite nach dem Einteilen setzen */
 
 	GtkWidget *name_entry;
 	GtkWidget *perm_checks[9];
@@ -100,10 +105,22 @@ add_caption (GtkWidget *box, const gchar *text)
 	return label;
 }
 
+/* Graue Beschriftung für die linke Spalte */
+static GtkWidget *
+row_label_new (NolphinPropertiesPanel *panel, const gchar *text)
+{
+	GtkWidget *label = gtk_label_new (text);
+
+	gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+	gtk_style_context_add_class (gtk_widget_get_style_context (label), "dim-label");
+	gtk_size_group_add_widget (panel->label_group, label);
+	return label;
+}
+
 /* Graue Beschriftung links, markier- und kopierbarer Wert rechts - wie in
  * der Vorschau. Leere Werte werden ausgelassen. */
 static void
-add_info_row (GtkGrid *grid, gint *row, const gchar *label_text, const gchar *value_text)
+add_info_row (NolphinPropertiesPanel *panel, GtkWidget *form, const gchar *label_text, const gchar *value_text)
 {
 	GtkWidget *label, *value;
 
@@ -111,32 +128,43 @@ add_info_row (GtkGrid *grid, gint *row, const gchar *label_text, const gchar *va
 		return;
 	}
 
-	label = gtk_label_new (label_text);
-	gtk_widget_set_halign (label, GTK_ALIGN_START);
-	gtk_widget_set_valign (label, GTK_ALIGN_START);
-	gtk_style_context_add_class (gtk_widget_get_style_context (label), "dim-label");
-	gtk_grid_attach (grid, label, 0, *row, 1, 1);
-
+	label = row_label_new (panel, label_text);
 	value = gtk_label_new (value_text);
-	gtk_widget_set_halign (value, GTK_ALIGN_START);
 	gtk_label_set_xalign (GTK_LABEL (value), 0.0);
 	gtk_label_set_line_wrap (GTK_LABEL (value), TRUE);
 	gtk_label_set_line_wrap_mode (GTK_LABEL (value), PANGO_WRAP_WORD_CHAR);
 	gtk_label_set_selectable (GTK_LABEL (value), TRUE);
-	gtk_grid_attach (grid, value, 1, *row, 1, 1);
-
-	(*row)++;
+	/* Bei mehrzeiligen Werten steht die Beschriftung oben */
+	gtk_widget_set_valign (label, GTK_ALIGN_START);
+	nolphin_panel_form_add_row_widget (NOLPHIN_PANEL_FORM (form), label, value);
 }
 
 static GtkWidget *
-new_info_grid (GtkWidget *box)
+new_info_form (GtkWidget *box)
 {
+	GtkWidget *form = nolphin_panel_form_new ();
+
+	gtk_box_pack_start (GTK_BOX (box), form, FALSE, FALSE, 0);
+	return form;
+}
+
+/* Kopfzeile eines Rasters aus Häkchen: leere Ecke, dann die Spaltentitel.
+ * Spaltenabstand wie im Formular, damit die Häkchen unter den Werten stehen. */
+static GtkWidget *
+check_grid_new (NolphinPropertiesPanel *panel)
+{
+	static const gchar *titles[3] = { N_("Lesen"), N_("Schreiben"), N_("Ausführen") };
 	GtkWidget *grid = gtk_grid_new ();
+	gint c;
 
 	gtk_grid_set_row_spacing (GTK_GRID (grid), 4);
-	gtk_grid_set_column_spacing (GTK_GRID (grid), 12);
-	gtk_box_pack_start (GTK_BOX (box), grid, FALSE, FALSE, 0);
+	gtk_grid_set_column_spacing (GTK_GRID (grid), 10);
+	for (c = 0; c < 3; c++) {
+		GtkWidget *title = gtk_label_new (_(titles[c]));
 
+		gtk_style_context_add_class (gtk_widget_get_style_context (title), "dim-label");
+		gtk_grid_attach (GTK_GRID (grid), title, c + 1, 0, 1, 1);
+	}
 	return grid;
 }
 
@@ -304,11 +332,10 @@ new_name_combo (GList *names, const gchar *current)
 static void
 build_permissions (NolphinPropertiesPanel *panel, NolphinFile *file)
 {
-	GtkWidget *grid, *label, *combo, *box;
+	GtkWidget *grid, *label, *combo, *box, *form;
 	gboolean can_set;
 	guint perms;
-	gint r, c, row = 0;
-	static const gchar *col_titles[3] = { N_("Lesen"), N_("Schreiben"), N_("Ausführen") };
+	gint r, c, row = 1;
 
 	if (!nolphin_file_can_get_permissions (file)) {
 		return;
@@ -320,21 +347,11 @@ build_permissions (NolphinPropertiesPanel *panel, NolphinFile *file)
 	perms = nolphin_file_get_permissions (file);
 	can_set = nolphin_file_can_set_permissions (file);
 
-	grid = gtk_grid_new ();
-	gtk_grid_set_row_spacing (GTK_GRID (grid), 4);
-	gtk_grid_set_column_spacing (GTK_GRID (grid), 12);
+	grid = check_grid_new (panel);
 	gtk_box_pack_start (GTK_BOX (box), grid, FALSE, FALSE, 0);
 
-	for (c = 0; c < 3; c++) {
-		label = gtk_label_new (_(col_titles[c]));
-		gtk_style_context_add_class (gtk_widget_get_style_context (label), "dim-label");
-		gtk_grid_attach (GTK_GRID (grid), label, c + 1, row, 1, 1);
-	}
-	row++;
-
 	for (r = 0; r < 3; r++) {
-		label = gtk_label_new (_(perm_rows[r].label));
-		gtk_widget_set_halign (label, GTK_ALIGN_START);
+		label = row_label_new (panel, _(perm_rows[r].label));
 		gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
 
 		for (c = 0; c < 3; c++) {
@@ -352,25 +369,17 @@ build_permissions (NolphinPropertiesPanel *panel, NolphinFile *file)
 	}
 
 	/* Besitzer und Gruppe */
-	grid = gtk_grid_new ();
-	gtk_grid_set_row_spacing (GTK_GRID (grid), 6);
-	gtk_grid_set_column_spacing (GTK_GRID (grid), 12);
-	gtk_widget_set_margin_top (grid, 8);
-	gtk_box_pack_start (GTK_BOX (box), grid, FALSE, FALSE, 0);
+	form = new_info_form (box);
+	gtk_widget_set_margin_top (form, 8);
 
 	if (nolphin_file_can_get_owner (file)) {
 		gchar *current = nolphin_file_get_owner_name (file);
 		GList *users = nolphin_get_user_names ();
 
-		label = gtk_label_new (_("Besitzer"));
-		gtk_widget_set_halign (label, GTK_ALIGN_START);
-		gtk_style_context_add_class (gtk_widget_get_style_context (label), "dim-label");
-		gtk_grid_attach (GTK_GRID (grid), label, 0, 0, 1, 1);
-
 		combo = new_name_combo (users, current);
 		gtk_widget_set_sensitive (combo, nolphin_file_can_set_owner (file));
 		g_signal_connect (combo, "changed", G_CALLBACK (on_owner_changed), panel);
-		gtk_grid_attach (GTK_GRID (grid), combo, 1, 0, 1, 1);
+		nolphin_panel_form_add_row_widget (NOLPHIN_PANEL_FORM (form), row_label_new (panel, _("Besitzer")), combo);
 
 		g_list_free_full (users, g_free);
 		g_free (current);
@@ -380,22 +389,17 @@ build_permissions (NolphinPropertiesPanel *panel, NolphinFile *file)
 		gchar *current = nolphin_file_get_group_name (file);
 		GList *groups = nolphin_file_get_settable_group_names (file);
 
-		label = gtk_label_new (_("Gruppe"));
-		gtk_widget_set_halign (label, GTK_ALIGN_START);
-		gtk_style_context_add_class (gtk_widget_get_style_context (label), "dim-label");
-		gtk_grid_attach (GTK_GRID (grid), label, 0, 1, 1, 1);
-
 		combo = new_name_combo (groups, current);
 		gtk_widget_set_sensitive (combo, nolphin_file_can_set_group (file));
 		g_signal_connect (combo, "changed", G_CALLBACK (on_group_changed), panel);
-		gtk_grid_attach (GTK_GRID (grid), combo, 1, 1, 1, 1);
+		nolphin_panel_form_add_row_widget (NOLPHIN_PANEL_FORM (form), row_label_new (panel, _("Gruppe")), combo);
 
 		g_list_free_full (groups, g_free);
 		g_free (current);
 	}
 
 	if (nolphin_file_is_directory (file) && can_set) {
-		GtkWidget *button = gtk_button_new_with_label (_("Lesen/Schreiben auf Inhalt anwenden"));
+		GtkWidget *button = gtk_button_new_with_label (_("Auf Inhalt übertragen"));
 
 		gtk_widget_set_halign (button, GTK_ALIGN_START);
 		gtk_widget_set_margin_top (button, 8);
@@ -551,17 +555,7 @@ acl_loaded (GObject *source, GAsyncResult *result, gpointer user_data)
 		}
 
 		if (grid == NULL) {
-			static const gchar *titles[3] = { N_("Lesen"), N_("Schreiben"), N_("Ausführen") };
-
-			grid = gtk_grid_new ();
-			gtk_grid_set_row_spacing (GTK_GRID (grid), 4);
-			gtk_grid_set_column_spacing (GTK_GRID (grid), 12);
-			for (c = 0; c < 3; c++) {
-				GtkWidget *title = gtk_label_new (_(titles[c]));
-
-				gtk_style_context_add_class (gtk_widget_get_style_context (title), "dim-label");
-				gtk_grid_attach (GTK_GRID (grid), title, c + 1, 0, 1, 1);
-			}
+			grid = check_grid_new (panel);
 			gtk_box_pack_start (GTK_BOX (panel->acl_list), grid, FALSE, FALSE, 0);
 		}
 
@@ -569,10 +563,11 @@ acl_loaded (GObject *source, GAsyncResult *result, gpointer user_data)
 					e->type == NOLPHIN_ACL_ENTRY_USER ? _("Benutzer") : _("Gruppe"),
 					e->qualifier != NULL ? e->qualifier : "");
 		label = gtk_label_new (text);
+		gtk_widget_set_tooltip_text (label, text);
 		g_free (text);
-		gtk_widget_set_halign (label, GTK_ALIGN_START);
+		gtk_label_set_xalign (GTK_LABEL (label), 0.0);
 		gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
-		gtk_widget_set_hexpand (label, TRUE);
+		gtk_size_group_add_widget (panel->label_group, label);
 		gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
 
 		checks = g_new0 (GtkWidget *, 3);
@@ -603,10 +598,8 @@ acl_loaded (GObject *source, GAsyncResult *result, gpointer user_data)
 	}
 
 	if (grid == NULL) {
-		GtkWidget *none = gtk_label_new (_("Keine weiteren Benutzer oder Gruppen eingetragen."));
+		GtkWidget *none = nolphin_panel_hint_new (_("Noch keine eingetragen."));
 
-		gtk_label_set_xalign (GTK_LABEL (none), 0.0);
-		gtk_style_context_add_class (gtk_widget_get_style_context (none), "dim-label");
 		gtk_box_pack_start (GTK_BOX (panel->acl_list), none, FALSE, FALSE, 0);
 	}
 
@@ -677,10 +670,8 @@ build_acl (NolphinPropertiesPanel *panel, NolphinFile *file)
 
 	add_caption (box, _("Weitere Benutzer und Gruppen"));
 
-	hint = gtk_label_new (_("Zusätzliche Rechte für einzelne Personen oder Gruppen, über die oben genannten hinaus (ACL)."));
-	gtk_label_set_line_wrap (GTK_LABEL (hint), TRUE);
-	gtk_label_set_xalign (GTK_LABEL (hint), 0.0);
-	gtk_style_context_add_class (gtk_widget_get_style_context (hint), "dim-label");
+	hint = nolphin_panel_hint_new (_("Eigene Rechte für einzelne Personen oder Gruppen."));
+	gtk_widget_set_tooltip_text (hint, _("Gilt zusätzlich zu den Zugriffsrechten oben (ACL)"));
 	gtk_box_pack_start (GTK_BOX (box), hint, FALSE, FALSE, 0);
 
 	panel->acl_list = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
@@ -692,31 +683,34 @@ build_acl (NolphinPropertiesPanel *panel, NolphinFile *file)
 	gtk_widget_set_margin_top (form, 6);
 	gtk_box_pack_start (GTK_BOX (box), form, FALSE, FALSE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	/* Art und Name; bei wenig Platz untereinander */
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	gtk_box_pack_start (GTK_BOX (form), row, FALSE, FALSE, 0);
 
 	panel->acl_kind_combo = gtk_combo_box_text_new ();
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (panel->acl_kind_combo), _("Benutzer"));
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (panel->acl_kind_combo), _("Gruppe"));
 	gtk_combo_box_set_active (GTK_COMBO_BOX (panel->acl_kind_combo), 0);
-	gtk_box_pack_start (GTK_BOX (row), panel->acl_kind_combo, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), panel->acl_kind_combo);
 
 	panel->acl_name_entry = gtk_entry_new ();
 	gtk_entry_set_placeholder_text (GTK_ENTRY (panel->acl_name_entry), _("Name"));
-	gtk_box_pack_start (GTK_BOX (row), panel->acl_name_entry, TRUE, TRUE, 0);
+	gtk_entry_set_width_chars (GTK_ENTRY (panel->acl_name_entry), 8);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (row), panel->acl_name_entry, NOLPHIN_PANEL_ROW_EXPAND);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
+	/* Die drei Rechte und der Knopf; brechen bei wenig Platz um */
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 10);
 	gtk_box_pack_start (GTK_BOX (form), row, FALSE, FALSE, 0);
 	for (c = 0; c < 3; c++) {
 		panel->acl_checks[c] = gtk_check_button_new_with_label (_(check_labels[c]));
-		gtk_box_pack_start (GTK_BOX (row), panel->acl_checks[c], FALSE, FALSE, 0);
+		gtk_container_add (GTK_CONTAINER (row), panel->acl_checks[c]);
 	}
 
 	button = gtk_button_new_with_label (_("Hinzufügen"));
 	gtk_button_set_image (GTK_BUTTON (button), gtk_image_new_from_icon_name ("list-add-symbolic", GTK_ICON_SIZE_BUTTON));
 	gtk_button_set_always_show_image (GTK_BUTTON (button), TRUE);
 	g_signal_connect (button, "clicked", G_CALLBACK (on_acl_add_clicked), panel);
-	gtk_box_pack_end (GTK_BOX (row), button, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), button);
 
 	if (nolphin_file_is_directory (file)) {
 		panel->acl_recursive_check = gtk_check_button_new_with_label (_("Auch auf Inhalt anwenden"));
@@ -797,11 +791,11 @@ build_open_with (NolphinPropertiesPanel *panel, NolphinFile *file)
 		return;
 	}
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	/* Auswahl und Knopf; bei wenig Platz steht der Knopf darunter */
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	gtk_box_pack_start (GTK_BOX (box), row, FALSE, FALSE, 0);
 
 	combo = gtk_combo_box_text_new ();
-	gtk_widget_set_hexpand (combo, TRUE);
 	for (l = apps; l != NULL; l = l->next) {
 		GAppInfo *app = l->data;
 
@@ -819,14 +813,14 @@ build_open_with (NolphinPropertiesPanel *panel, NolphinFile *file)
 	}
 	g_clear_object (&current);
 	g_object_set_data_full (G_OBJECT (combo), "apps", apps, (GDestroyNotify) free_app_list);
-	gtk_box_pack_start (GTK_BOX (row), combo, TRUE, TRUE, 0);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (row), combo, NOLPHIN_PANEL_ROW_EXPAND);
 
 	button = gtk_button_new_with_label (_("Als Standard"));
 	gtk_widget_set_tooltip_text (button, _("Macht die gewählte Anwendung zum Standard für diesen Dateityp"));
 	g_object_set_data (G_OBJECT (button), "combo", combo);
 	g_object_set_data_full (G_OBJECT (button), "mime", mime, g_free);
 	g_signal_connect (button, "clicked", G_CALLBACK (on_set_default_app_clicked), panel);
-	gtk_box_pack_start (GTK_BOX (row), button, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), button);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1084,14 +1078,34 @@ icon_load (NolphinPropertiesPanel *panel, const gchar *context, const gchar *nee
 	}
 }
 
+/* Gewählte Kategorie der Auswahlliste; die Kennung "andere" steht für
+ * Symbole ohne bekannte Kategorie (icon_load erwartet dafür ""). */
+static const gchar *
+icon_category_context (NolphinPropertiesPanel *panel)
+{
+	const gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (panel->icon_cats));
+
+	if (id == NULL) {
+		return NULL;
+	}
+	return g_strcmp0 (id, "andere") == 0 ? "" : id;
+}
+
+static void on_icon_search_activate (GtkWidget *widget, gpointer user_data);
+
+/* Neue Kategorie: eine laufende Suche endet, das Raster zeigt die Kategorie */
 static void
-on_icon_category_selected (GtkListBox *box, GtkListBoxRow *row, gpointer user_data)
+on_icon_category_changed (GtkComboBox *combo, gpointer user_data)
 {
 	NolphinPropertiesPanel *panel = user_data;
 
-	if (row != NULL) {
-		icon_load (panel, g_object_get_data (G_OBJECT (row), "context"), NULL);
+	if (gtk_combo_box_get_active (combo) < 0) {
+		return;
 	}
+	g_signal_handlers_block_by_func (panel->icon_search, on_icon_search_activate, panel);
+	gtk_entry_set_text (GTK_ENTRY (panel->icon_search), "");
+	g_signal_handlers_unblock_by_func (panel->icon_search, on_icon_search_activate, panel);
+	icon_load (panel, icon_category_context (panel), NULL);
 }
 
 /* "Durchsuchen" / Eingabetaste: über alle Symbole suchen; leer = Kategorie. */
@@ -1101,30 +1115,58 @@ on_icon_search_activate (GtkWidget *widget, gpointer user_data)
 	NolphinPropertiesPanel *panel = user_data;
 	const gchar *needle = gtk_entry_get_text (GTK_ENTRY (panel->icon_search));
 
+	/* Gesucht wird über alle Symbole; ohne Suchtext gilt die Kategorie */
 	if (needle != NULL && *needle != '\0') {
-		gtk_list_box_unselect_all (GTK_LIST_BOX (panel->icon_cats));
 		icon_load (panel, NULL, needle);
 	} else {
-		GtkListBoxRow *row = gtk_list_box_get_selected_row (GTK_LIST_BOX (panel->icon_cats));
-
-		if (row == NULL) {
-			row = gtk_list_box_get_row_at_index (GTK_LIST_BOX (panel->icon_cats), 0);
-			gtk_list_box_select_row (GTK_LIST_BOX (panel->icon_cats), row);
-		} else {
-			on_icon_category_selected (GTK_LIST_BOX (panel->icon_cats), row, panel);
-		}
+		icon_load (panel, icon_category_context (panel), NULL);
 	}
 }
 
-/* Zwei Spalten, die die verfügbare Breite füllen. */
+/* Spalten nach Breite: je Spalte etwa 120 Pixel, mindestens zwei. Jeder
+ * Eintrag hat links und rechts 6 Pixel Innenabstand; 4 Pixel bleiben frei,
+ * damit GTK nicht auf eine Spalte weniger umbricht. */
+static void
+icon_grid_layout (gint available, gint *columns, gint *item_width)
+{
+	*columns = CLAMP (available / 120, 2, 6);
+	*item_width = MAX ((available - 4) / *columns - 12, 48);
+}
+
+static gboolean
+icon_width_idle (gpointer user_data)
+{
+	NolphinPropertiesPanel *panel = user_data;
+	gint columns, width;
+
+	panel->icon_width_id = 0;
+	if (panel->icon_view == NULL || panel->icon_scroller == NULL) {
+		return G_SOURCE_REMOVE;
+	}
+	icon_grid_layout (gtk_widget_get_allocated_width (panel->icon_scroller), &columns, &width);
+	if (columns != gtk_icon_view_get_columns (GTK_ICON_VIEW (panel->icon_view))) {
+		gtk_icon_view_set_columns (GTK_ICON_VIEW (panel->icon_view), columns);
+	}
+	if (width != gtk_icon_view_get_item_width (GTK_ICON_VIEW (panel->icon_view))) {
+		gtk_icon_view_set_item_width (GTK_ICON_VIEW (panel->icon_view), width);
+	}
+	return G_SOURCE_REMOVE;
+}
+
+/* Spalten, die die verfügbare Breite füllen. Gesetzt wird die Breite
+ * erst nach dem Einteilen: Mitten darin verwirft GTK die Änderung, und
+ * das Raster bliebe leer, bis man eine andere Kategorie wählt. */
 static void
 on_icon_scroller_allocate (GtkWidget *scroller, GdkRectangle *alloc, gpointer user_data)
 {
 	NolphinPropertiesPanel *panel = user_data;
-	gint width = (alloc->width - 24) / 2;
+	gint columns, width;
 
-	if (width > 60 && width != gtk_icon_view_get_item_width (GTK_ICON_VIEW (panel->icon_view))) {
-		gtk_icon_view_set_item_width (GTK_ICON_VIEW (panel->icon_view), width);
+	icon_grid_layout (alloc->width, &columns, &width);
+	if ((width != gtk_icon_view_get_item_width (GTK_ICON_VIEW (panel->icon_view)) ||
+	     columns != gtk_icon_view_get_columns (GTK_ICON_VIEW (panel->icon_view))) &&
+	    panel->icon_width_id == 0) {
+		panel->icon_width_id = g_idle_add (icon_width_idle, panel);
 	}
 }
 
@@ -1155,9 +1197,10 @@ icon_chooser_open (NolphinPropertiesPanel *panel)
 	g_signal_handlers_block_by_func (panel->icon_search, on_icon_search_activate, panel);
 	gtk_entry_set_text (GTK_ENTRY (panel->icon_search), "");
 	g_signal_handlers_unblock_by_func (panel->icon_search, on_icon_search_activate, panel);
-	if (gtk_list_box_get_selected_row (GTK_LIST_BOX (panel->icon_cats)) == NULL) {
-		gtk_list_box_select_row (GTK_LIST_BOX (panel->icon_cats),
-					 gtk_list_box_get_row_at_index (GTK_LIST_BOX (panel->icon_cats), 0));
+	if (gtk_combo_box_get_active (GTK_COMBO_BOX (panel->icon_cats)) < 0) {
+		gtk_combo_box_set_active (GTK_COMBO_BOX (panel->icon_cats), 0);
+	} else {
+		icon_load (panel, icon_category_context (panel), NULL);
 	}
 	gtk_widget_set_sensitive (panel->icon_ok, FALSE);
 	gtk_icon_view_unselect_all (GTK_ICON_VIEW (panel->icon_view));
@@ -1185,45 +1228,42 @@ icon_chooser_size (void)
 static GtkWidget *
 build_icon_chooser (NolphinPropertiesPanel *panel)
 {
-	GtkWidget *box, *title, *search_row, *search_btn, *body, *cat_scroller, *row, *browse, *cancel;
+	GtkWidget *box, *title, *search_row, *row, *browse, *cancel;
 	GtkCellRenderer *pix, *txt;
 	GtkIconTheme *theme = gtk_icon_theme_get_default ();
 	GList *contexts, *l;
 	guint i;
 
 	box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (box), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (box), NOLPHIN_PANEL_MARGIN);
 
 	title = gtk_label_new (_("Ein Symbol auswählen"));
 	gtk_style_context_add_class (gtk_widget_get_style_context (title), "heading");
 	gtk_box_pack_start (GTK_BOX (box), title, FALSE, FALSE, 0);
 
-	search_row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	/* Kategorie als Auswahlliste und Suchfeld in einer Reihe; bei wenig
+	 * Platz steht das Suchfeld darunter. Das Raster bekommt die ganze
+	 * Breite. Gesucht wird schon beim Tippen. */
+	search_row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
+	panel->icon_cats = gtk_combo_box_text_new ();
+	gtk_widget_set_tooltip_text (panel->icon_cats, _("Kategorie"));
+	gtk_container_add (GTK_CONTAINER (search_row), panel->icon_cats);
 	panel->icon_search = gtk_search_entry_new ();
+	gtk_entry_set_placeholder_text (GTK_ENTRY (panel->icon_search), _("Alle Symbole durchsuchen"));
+	gtk_entry_set_width_chars (GTK_ENTRY (panel->icon_search), 8);
 	g_signal_connect (panel->icon_search, "activate", G_CALLBACK (on_icon_search_activate), panel);
 	g_signal_connect (panel->icon_search, "search-changed", G_CALLBACK (on_icon_search_activate), panel);
-	gtk_box_pack_start (GTK_BOX (search_row), panel->icon_search, TRUE, TRUE, 0);
-	search_btn = gtk_button_new_with_label (_("Durchsuchen"));
-	g_signal_connect (search_btn, "clicked", G_CALLBACK (on_icon_search_activate), panel);
-	gtk_box_pack_start (GTK_BOX (search_row), search_btn, FALSE, FALSE, 0);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (search_row), panel->icon_search, NOLPHIN_PANEL_ROW_EXPAND);
 	gtk_box_pack_start (GTK_BOX (box), search_row, FALSE, FALSE, 0);
 
-	body = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-	gtk_box_pack_start (GTK_BOX (box), body, TRUE, TRUE, 0);
-
-	/* Kategorien links, im Stil der Seitenleisten */
-	panel->icon_cats = gtk_list_box_new ();
-	gtk_list_box_set_selection_mode (GTK_LIST_BOX (panel->icon_cats), GTK_SELECTION_BROWSE);
-	gtk_style_context_add_class (gtk_widget_get_style_context (panel->icon_cats), "sidebar");
 	contexts = gtk_icon_theme_list_contexts (theme);
 	for (i = 0; i < G_N_ELEMENTS (icon_categories) + 1; i++) {
 		const gchar *ctx, *label;
-		GtkWidget *lbl, *r;
 		gboolean present = FALSE;
 
 		/* Reihenfolge wie im bisherigen Dialog: Aktionen, Andere, Anwendungen, ... */
 		if (i == 1) {
-			ctx = ""; label = _("Andere"); present = TRUE;
+			ctx = "andere"; label = _("Andere"); present = TRUE;
 		} else {
 			guint k = i > 1 ? i - 1 : i;
 
@@ -1239,30 +1279,17 @@ build_icon_chooser (NolphinPropertiesPanel *panel)
 		if (!present) {
 			continue;
 		}
-		lbl = gtk_label_new (label);
-		gtk_label_set_xalign (GTK_LABEL (lbl), 0.0);
-		gtk_widget_set_margin_start (lbl, 6);
-		gtk_widget_set_margin_end (lbl, 12);
-		gtk_widget_set_margin_top (lbl, 6);
-		gtk_widget_set_margin_bottom (lbl, 6);
-		r = gtk_list_box_row_new ();
-		gtk_container_add (GTK_CONTAINER (r), lbl);
-		g_object_set_data (G_OBJECT (r), "context", (gpointer) ctx);
-		gtk_list_box_insert (GTK_LIST_BOX (panel->icon_cats), r, -1);
+		gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (panel->icon_cats), ctx, label);
 	}
 	g_list_free_full (contexts, g_free);
-	cat_scroller = gtk_scrolled_window_new (NULL, NULL);
-	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (cat_scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-	gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (cat_scroller), GTK_SHADOW_NONE);
-	gtk_container_add (GTK_CONTAINER (cat_scroller), panel->icon_cats);
-	gtk_box_pack_start (GTK_BOX (body), cat_scroller, FALSE, FALSE, 0);
 
-	/* Symbolraster: zwei Spalten, Symbol 32 px, Name darunter */
+	/* Symbolraster: Spaltenzahl nach Breite, Symbol 32 px, Name darunter */
 	panel->icon_store = gtk_list_store_new (1, G_TYPE_STRING);
 	panel->icon_names = g_ptr_array_new_with_free_func (g_free);
 	panel->icon_view = gtk_icon_view_new_with_model (GTK_TREE_MODEL (panel->icon_store));
 	gtk_icon_view_set_columns (GTK_ICON_VIEW (panel->icon_view), 2);
-	gtk_icon_view_set_item_width (GTK_ICON_VIEW (panel->icon_view), 150);
+	/* Startwert klein; on_icon_scroller_allocate() füllt danach die Breite */
+	gtk_icon_view_set_item_width (GTK_ICON_VIEW (panel->icon_view), 64);
 	gtk_icon_view_set_selection_mode (GTK_ICON_VIEW (panel->icon_view), GTK_SELECTION_SINGLE);
 	gtk_icon_view_set_item_padding (GTK_ICON_VIEW (panel->icon_view), 6);
 	gtk_icon_view_set_margin (GTK_ICON_VIEW (panel->icon_view), 0);
@@ -1275,36 +1302,40 @@ build_icon_chooser (NolphinPropertiesPanel *panel)
 	/* Nur "icon-name": GTK lädt das Bild dann erst beim Zeichnen sichtbarer Einträge. */
 	gtk_cell_layout_add_attribute (GTK_CELL_LAYOUT (panel->icon_view), pix, "icon-name", 0);
 	txt = gtk_cell_renderer_text_new ();
-	g_object_set (txt, "xalign", 0.5, "ellipsize", PANGO_ELLIPSIZE_END, "width-chars", 16, NULL);
+	g_object_set (txt, "xalign", 0.5, "ellipsize", PANGO_ELLIPSIZE_END, "width-chars", 6, NULL);
 	gtk_cell_layout_pack_start (GTK_CELL_LAYOUT (panel->icon_view), txt, FALSE);
 	gtk_cell_layout_add_attribute (GTK_CELL_LAYOUT (panel->icon_view), txt, "text", 0);
 	g_signal_connect (panel->icon_view, "selection-changed", G_CALLBACK (on_icon_selection_changed), panel);
 	g_signal_connect (panel->icon_view, "item-activated", G_CALLBACK (on_icon_activated), panel);
 
 	panel->icon_scroller = gtk_scrolled_window_new (NULL, NULL);
-	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (panel->icon_scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	/* EXTERNAL: Das Raster darf schmaler werden, wenn die Leiste schmaler wird */
+	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (panel->icon_scroller), GTK_POLICY_EXTERNAL, GTK_POLICY_AUTOMATIC);
 	gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (panel->icon_scroller), GTK_SHADOW_NONE);
 	gtk_container_add (GTK_CONTAINER (panel->icon_scroller), panel->icon_view);
 	g_signal_connect (panel->icon_scroller, "edge-reached", G_CALLBACK (on_icon_scroll_edge), panel);
 	g_signal_connect (panel->icon_scroller, "size-allocate", G_CALLBACK (on_icon_scroller_allocate), panel);
-	gtk_box_pack_start (GTK_BOX (body), panel->icon_scroller, TRUE, TRUE, 0);
+	gtk_box_pack_start (GTK_BOX (box), panel->icon_scroller, TRUE, TRUE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-	panel->icon_revert = gtk_button_new_with_label (_("Rückgängig"));
-	g_signal_connect (panel->icon_revert, "clicked", G_CALLBACK (on_icon_revert_clicked), panel);
-	gtk_box_pack_start (GTK_BOX (row), panel->icon_revert, FALSE, FALSE, 0);
-	browse = gtk_button_new_with_label (_("Bild wählen…"));
-	g_signal_connect (browse, "clicked", G_CALLBACK (on_icon_browse_clicked), panel);
-	gtk_box_pack_start (GTK_BOX (row), browse, FALSE, FALSE, 0);
+	/* Knopfreihe, die bei wenig Platz umbricht */
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	panel->icon_ok = gtk_button_new_with_label (_("Auswählen"));
+	gtk_style_context_add_class (gtk_widget_get_style_context (panel->icon_ok), "suggested-action");
 	g_signal_connect (panel->icon_ok, "clicked", G_CALLBACK (on_icon_ok_clicked), panel);
-	gtk_box_pack_end (GTK_BOX (row), panel->icon_ok, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), panel->icon_ok);
 	cancel = gtk_button_new_with_label (_("Abbrechen"));
 	g_signal_connect (cancel, "clicked", G_CALLBACK (on_icon_back_clicked), panel);
-	gtk_box_pack_end (GTK_BOX (row), cancel, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), cancel);
+	browse = gtk_button_new_with_label (_("Bild wählen…"));
+	g_signal_connect (browse, "clicked", G_CALLBACK (on_icon_browse_clicked), panel);
+	gtk_container_add (GTK_CONTAINER (row), browse);
+	panel->icon_revert = gtk_button_new_with_label (_("Rückgängig"));
+	gtk_widget_set_tooltip_text (panel->icon_revert, _("Eigenes Symbol entfernen"));
+	g_signal_connect (panel->icon_revert, "clicked", G_CALLBACK (on_icon_revert_clicked), panel);
+	gtk_container_add (GTK_CONTAINER (row), panel->icon_revert);
 	gtk_box_pack_start (GTK_BOX (box), row, FALSE, FALSE, 0);
 
-	g_signal_connect (panel->icon_cats, "row-selected", G_CALLBACK (on_icon_category_selected), panel);
+	g_signal_connect (panel->icon_cats, "changed", G_CALLBACK (on_icon_category_changed), panel);
 
 	return box;
 }
@@ -1320,7 +1351,6 @@ build_single (NolphinPropertiesPanel *panel, NolphinFile *file)
 	GtkWidget *image, *grid;
 	GdkPixbuf *pixbuf;
 	gchar *text;
-	gint row = 0;
 	gboolean is_dir = nolphin_file_is_directory (file);
 
 	pixbuf = nolphin_file_get_icon_pixbuf (file, PANEL_ICON_SIZE, FALSE,
@@ -1344,6 +1374,7 @@ build_single (NolphinPropertiesPanel *panel, NolphinFile *file)
 
 	text = nolphin_file_get_display_name (file);
 	panel->name_entry = gtk_entry_new ();
+	gtk_entry_set_width_chars (GTK_ENTRY (panel->name_entry), 6);
 	gtk_entry_set_text (GTK_ENTRY (panel->name_entry), text);
 	gtk_entry_set_alignment (GTK_ENTRY (panel->name_entry), 0.5);
 	g_object_set_data_full (G_OBJECT (panel->name_entry), "original-name", text, g_free);
@@ -1356,31 +1387,31 @@ build_single (NolphinPropertiesPanel *panel, NolphinFile *file)
 	gtk_box_pack_start (GTK_BOX (box), panel->name_entry, FALSE, FALSE, 0);
 
 	add_caption (box, _("Allgemein"));
-	grid = new_info_grid (box);
+	grid = new_info_form (box);
 
 	text = nolphin_file_get_string_attribute (file, "type");
-	add_info_row (GTK_GRID (grid), &row, _("Typ"), text);
+	add_info_row (panel, grid, _("Typ"), text);
 	g_free (text);
 
 	text = is_dir ? nolphin_file_get_string_attribute (file, "deep_size")
 		      : (nolphin_file_get_size (file) >= 0 ? nolphin_file_get_string_attribute (file, "size") : NULL);
-	add_info_row (GTK_GRID (grid), &row, _("Größe"), text);
+	add_info_row (panel, grid, _("Größe"), text);
 	g_free (text);
 
 	text = nolphin_file_get_string_attribute (file, "where");
-	add_info_row (GTK_GRID (grid), &row, _("Ort"), text);
+	add_info_row (panel, grid, _("Ort"), text);
 	g_free (text);
 
 	text = nolphin_file_get_string_attribute (file, "date_modified_full");
-	add_info_row (GTK_GRID (grid), &row, _("Geändert"), text);
+	add_info_row (panel, grid, _("Geändert"), text);
 	g_free (text);
 
 	text = nolphin_file_get_string_attribute (file, "date_accessed_full");
-	add_info_row (GTK_GRID (grid), &row, _("Zugegriffen"), text);
+	add_info_row (panel, grid, _("Zugegriffen"), text);
 	g_free (text);
 
 	text = nolphin_file_is_symbolic_link (file) ? nolphin_file_get_symbolic_link_target_path (file) : NULL;
-	add_info_row (GTK_GRID (grid), &row, _("Verknüpfungsziel"), text);
+	add_info_row (panel, grid, _("Verknüpfungsziel"), text);
 	g_free (text);
 
 	build_permissions (panel, file);
@@ -1399,7 +1430,6 @@ build_multi (NolphinPropertiesPanel *panel, GList *files)
 	GtkWidget *label, *grid;
 	goffset total = 0;
 	guint count = g_list_length (files), dirs = 0;
-	gint row = 0;
 	gchar *text;
 	GList *l;
 
@@ -1421,30 +1451,27 @@ build_multi (NolphinPropertiesPanel *panel, GList *files)
 	g_free (text);
 
 	add_caption (box, _("Allgemein"));
-	grid = new_info_grid (box);
+	grid = new_info_form (box);
 
 	text = g_strdup_printf ("%u", count - dirs);
-	add_info_row (GTK_GRID (grid), &row, _("Dateien"), text);
+	add_info_row (panel, grid, _("Dateien"), text);
 	g_free (text);
 
 	if (dirs > 0) {
 		text = g_strdup_printf ("%u", dirs);
-		add_info_row (GTK_GRID (grid), &row, _("Ordner"), text);
+		add_info_row (panel, grid, _("Ordner"), text);
 		g_free (text);
 	}
 
 	text = g_format_size (total);
-	add_info_row (GTK_GRID (grid), &row, _("Größe der Dateien"), text);
+	add_info_row (panel, grid, _("Größe der Dateien"), text);
 	g_free (text);
 
 	text = nolphin_file_get_string_attribute (NOLPHIN_FILE (files->data), "where");
-	add_info_row (GTK_GRID (grid), &row, _("Ort"), text);
+	add_info_row (panel, grid, _("Ort"), text);
 	g_free (text);
 
-	label = gtk_label_new (_("Wähle ein einzelnes Objekt, um Name, Zugriffsrechte und „Öffnen mit“ zu bearbeiten."));
-	gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
-	gtk_label_set_xalign (GTK_LABEL (label), 0.0);
-	gtk_style_context_add_class (gtk_widget_get_style_context (label), "dim-label");
+	label = nolphin_panel_hint_new (_("Name, Rechte und „Öffnen mit“ gibt es bei einem einzelnen Objekt."));
 	gtk_widget_set_margin_top (label, 12);
 	gtk_box_pack_start (GTK_BOX (box), label, FALSE, FALSE, 0);
 }
@@ -1482,6 +1509,9 @@ rebuild (NolphinPropertiesPanel *panel)
 		build_multi (panel, panel->files);
 	}
 
+	/* Die Seite wird bei jeder Auswahl neu gebaut: Auswahllisten,
+	 * Ankreuzfelder und Eingabefelder jedes Mal schmal-tauglich machen */
+	nolphin_panel_adapt (panel->content);
 	gtk_widget_show_all (panel->content);
 }
 
@@ -1552,10 +1582,15 @@ nolphin_properties_panel_dispose (GObject *object)
 	NolphinPropertiesPanel *panel = NOLPHIN_PROPERTIES_PANEL (object);
 
 	stop_watching (panel);
+	if (panel->icon_width_id != 0) {
+		g_source_remove (panel->icon_width_id);
+		panel->icon_width_id = 0;
+	}
 	panel->acl_generation++;
 	g_clear_object (&panel->acl_file);
 	g_clear_object (&panel->icon_store);
 	g_clear_pointer (&panel->icon_names, g_ptr_array_unref);
+	g_clear_object (&panel->label_group);
 	g_list_free_full (panel->files, (GDestroyNotify) nolphin_file_unref);
 	panel->files = NULL;
 
@@ -1578,20 +1613,25 @@ nolphin_properties_panel_init (NolphinPropertiesPanel *panel)
 	scroller = gtk_scrolled_window_new (NULL, NULL);
 	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
 
+	panel->label_group = gtk_size_group_new (GTK_SIZE_GROUP_HORIZONTAL);
+
 	panel->stack = gtk_stack_new ();
 	gtk_stack_set_transition_type (GTK_STACK (panel->stack), GTK_STACK_TRANSITION_TYPE_NONE);
+	/* Nur die sichtbare Seite zählt für die Breite; die Symbolauswahl darf
+	 * die Eigenschaften nicht breiter machen */
+	gtk_stack_set_hhomogeneous (GTK_STACK (panel->stack), FALSE);
 	gtk_box_pack_start (GTK_BOX (panel), panel->stack, TRUE, TRUE, 0);
 	gtk_stack_add_named (GTK_STACK (panel->stack), scroller, "info");
 
 	panel->content = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
-	gtk_container_set_border_width (GTK_CONTAINER (panel->content), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (panel->content), NOLPHIN_PANEL_MARGIN);
 	gtk_container_add (GTK_CONTAINER (scroller), panel->content);
 
 	panel->status_label = gtk_label_new ("");
 	gtk_label_set_xalign (GTK_LABEL (panel->status_label), 0.0);
 	gtk_label_set_line_wrap (GTK_LABEL (panel->status_label), TRUE);
-	gtk_widget_set_margin_start (panel->status_label, 12);
-	gtk_widget_set_margin_end (panel->status_label, 12);
+	gtk_widget_set_margin_start (panel->status_label, NOLPHIN_PANEL_MARGIN);
+	gtk_widget_set_margin_end (panel->status_label, NOLPHIN_PANEL_MARGIN);
 	gtk_widget_set_margin_bottom (panel->status_label, 8);
 	gtk_box_pack_start (GTK_BOX (panel), panel->status_label, FALSE, FALSE, 0);
 

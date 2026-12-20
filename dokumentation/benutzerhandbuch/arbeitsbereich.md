@@ -28,6 +28,22 @@
 
 Der Arbeitsbereich ist ein fester Platz rechts neben der Dateiansicht. Jedes Werkzeug öffnet sich dort, keines bringt ein eigenes Fenster mit, auch „Mit Server verbinden“ nicht mehr. Ganz rechts am Fensterrand steht eine schmale Symbolleiste mit Vorschau, Eigenschaften, Komprimieren, Handy und Git, die selteneren Werkzeuge liegen hinter ⋮. Ein Klick öffnet das Werkzeug, ein zweiter Klick auf dasselbe Symbol schließt den Arbeitsbereich. Das Handy-Symbol öffnet nur die Seite, der Austausch startet erst mit „Starten“. Wenn du ein Panel schließt, kehrt der Bereich zur Vorschau zurück. Die einzige Ausnahme ist das Terminal (F4): Es hat ein eigenes Fenster, damit der Arbeitsbereich daneben frei bleibt (siehe [Funktionen im Detail](funktionen.md#terminal)).
 
+## Gleiche Breite für alle Seiten
+
+Der Arbeitsbereich ist für alle Werkzeuge gleich breit. Du musst ihn nicht mehr bei jedem Werkzeug neu aufziehen. Die Breite richtet sich nach dem Fenster: ein Viertel der Fensterbreite, mindestens 360 und höchstens 640 Bildpunkte. Ziehst du den Teiler selbst, merkt sich Nolphin deinen Anteil am Fenster und nimmt ihn für alle Seiten.
+
+Der Inhalt passt sich dieser Breite an, nicht umgekehrt:
+
+- Beschriftung und Eingabefeld stehen nebeneinander. Wird es eng, rückt die Beschriftung über das Feld.
+- Knopfreihen brechen in die nächste Zeile um. Hat eine Reihe nur eine Zeile, wandern Knöpfe, die nicht mehr passen, ins Menü **⋮** am Ende der Reihe.
+- Reiter, die nicht nebeneinander passen, werden zu einer Auswahlliste über der Seite.
+- Erklärungen sind kurz gehalten. Mehr steht im Tooltip, wenn du mit der Maus über ein Feld fährst.
+- Zusatzfelder erscheinen erst, wenn du sie brauchst, etwa die Einstellungen zur Nummer bei der Massenumbenennung.
+
+Die README-Ansicht der GID-Projekte ist ausgenommen. Sie behält ihre eigene Breite, die du mit dem Teiler einstellst.
+
+> **Hinweis:** Ist das Fenster sehr schmal, hat die Dateiansicht Vorrang. Der Arbeitsbereich wird dann schmaler, und du kannst seinen Inhalt waagerecht verschieben.
+
 | Panel | So öffnest du es | Was es zeigt |
 | ----- | ---------------- | ------------ |
 | Vorschau und Information | **F11** | Vorschau und Dateiinformationen. Hierhin kehrt der Arbeitsbereich zurück. |
@@ -59,7 +75,7 @@ Zugriffsrechte, Besitzer und Gruppe, dazu weitere Benutzer und Gruppen über ACL
 
 ### Symbol auswählen
 
-Ein neues Symbol für einen Ordner oder eine Datei, nach Kategorien sortiert und durchsuchbar.
+Ein neues Symbol für einen Ordner oder eine Datei. Die Kategorie wählst du oben aus einer Liste, die Suche läuft beim Tippen über alle Symbole.
 
 ![Panel zur Symbolauswahl mit Kategorien und Suchfeld](../../ressourcen/bilder/panel-symbol-waehlen.png)
 
@@ -75,7 +91,7 @@ Im Ordner selbst zeigen kleine Symbole an den Dateien den Git-Status: Häkchen f
 
 ### Archiv
 
-Name, Format und Zielort wählen. Passwort und Aufteilung in Teilarchive findest du unter „Erweiterte Optionen“.
+Name, Format und Zielort wählen. Passwort und Aufteilung in Teilarchive findest du unter „Passwort und Teilarchive“.
 
 ![Archiv-Panel mit Dateiname, Format ZIP, Ort und erweiterten Optionen](../../ressourcen/bilder/panel-archiv.png)
 

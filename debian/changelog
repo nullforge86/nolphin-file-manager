@@ -1,3 +1,29 @@
+nolphin (6.7.7+nolphin12) unstable; urgency=medium
+
+  * Eigenschaften im Raster: Beschriftungen stehen in einer gemeinsamen
+    Spalte, Werte, Haken und Auswahllisten sind bündig, rechts ist der
+    gleiche Rand wie bei den anderen Seiten.
+  * Symbolauswahl: Kategorien als Auswahlliste über dem Raster, die
+    Symbole bekommen die ganze Breite. Das Raster ist beim ersten Öffnen
+    nicht mehr leer.
+  * Registerband: „Terminal“ steht direkt unter „Werkzeuge“. Die
+    doppelten Einträge unter „System“ und „Ansicht → Bereiche“ entfallen.
+
+ -- Kay Siebke <kaysiebke@gmail.com>  Sun, 20 Dec 2026 17:40:00 +0100
+
+nolphin (6.7.7+nolphin11) unstable; urgency=medium
+
+  * Arbeitsbereich rechts: Alle Werkzeuge haben dieselbe Breite (ein
+    Viertel der Fensterbreite, 360 bis 640 Bildpunkte). Die Leiste
+    wandert nicht mehr, wenn man das Werkzeug wechselt.
+  * Neues Raster für alle Werkzeugseiten: Beschriftungen rücken bei
+    wenig Platz über das Feld, Knopfreihen brechen um oder legen Knöpfe
+    ins Menü „⋮“, zu viele Reiter werden zu einer Auswahlliste.
+  * Beschriftungen und Erklärungen gekürzt, Details stehen im Tooltip.
+  * Die README-Anzeige der GID-Projekte behält ihre eigene Breite.
+
+ -- Kay Siebke <kaysiebke@gmail.com>  Sun, 20 Dec 2026 17:00:00 +0100
+
 nolphin (6.7.7+nolphin10) unstable; urgency=medium
 
   * Info-Panel: Tags und Kommentar landen bei der Datei, bei der sie

@@ -118,6 +118,7 @@ typedef enum
 #define NOLPHIN_WINDOW_STATE_START_WITH_PREVIEW		"start-with-preview"
 #define NOLPHIN_WINDOW_STATE_SHOW_GID_PROJECTS		"show-gid-projects"
 #define NOLPHIN_WINDOW_STATE_PREVIEW_WIDTH			"preview-width"
+#define NOLPHIN_WINDOW_STATE_WORKSPACE_SHARE			"workspace-share"
 #define NOLPHIN_WINDOW_STATE_START_WITH_TOOLBAR		"start-with-toolbar"
 #define NOLPHIN_WINDOW_STATE_START_WITH_MENU_BAR           "start-with-menu-bar"
 #define NOLPHIN_WINDOW_STATE_SHOW_RIBBON                   "show-ribbon"

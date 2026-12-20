@@ -930,8 +930,14 @@
     </key>
     <key name="preview-width" type="i">
       <default>480</default>
-      <summary>Width of the info/preview panel</summary>
-      <description>The default width in pixels of the F11 info/preview panel.</description>
+      <summary>Width of the README view</summary>
+      <description>Width in pixels of the workspace panel while it shows the README of a GID project. All other pages use workspace-share.</description>
+    </key>
+    <key name="workspace-share" type="i">
+      <range min="15" max="60"/>
+      <default>25</default>
+      <summary>Width of the workspace panel in percent of the window width</summary>
+      <description>All pages of the F11 workspace panel are this share of the window width wide, between 360 and 640 pixels. Their content adapts to it. Dragging the divider changes the share.</description>
     </key>
     <key name="start-with-menu-bar" type="b">
       <default>false</default>

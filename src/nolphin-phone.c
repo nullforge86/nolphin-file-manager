@@ -15,6 +15,7 @@
 #include "nolphin-phone-tls.h"
 #include "nolphin-qr.h"
 #include "nolphin-tools.h"
+#include "nolphin-panel-layout.h"
 #include "nolphin-window-menus.h"
 #include <libnolphin-private/nolphin-global-preferences.h>
 
@@ -702,7 +703,7 @@ nolphin_phone_page_new (NolphinWindow *window)
 	d->store = gtk_list_store_new (COL_N, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING);
 
 	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), NOLPHIN_PANEL_MARGIN);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_back_button_new (window), FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_heading_new (_("Handy-Austausch")), FALSE, FALSE, 0);
 
@@ -719,7 +720,7 @@ nolphin_phone_page_new (NolphinWindow *window)
 	/* Netzwerkadresse: nur sichtbar, wenn der PC in mehreren Netzen hängt */
 	d->address_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
 	gtk_widget_set_no_show_all (d->address_box, TRUE);
-	label = gtk_label_new (_("Netzwerkadresse des PCs"));
+	label = gtk_label_new (_("Adresse des PCs im Netz"));
 	gtk_widget_set_halign (label, GTK_ALIGN_START);
 	gtk_style_context_add_class (gtk_widget_get_style_context (label), "dim-label");
 	d->address_combo = gtk_combo_box_text_new ();
@@ -729,7 +730,9 @@ nolphin_phone_page_new (NolphinWindow *window)
 	gtk_box_pack_start (GTK_BOX (outer), d->address_box, FALSE, FALSE, 0);
 
 	d->qr_area = gtk_drawing_area_new ();
-	gtk_widget_set_size_request (d->qr_area, 320, 320);   /* 6 Bildpunkte je Feld bei Version 6: besser lesbar für die Kamera */
+	/* 6 Bildpunkte je Feld bei Version 6 (49 Felder mit Rand): gut lesbar
+	 * für die Kamera und schmal genug für den Arbeitsbereich */
+	gtk_widget_set_size_request (d->qr_area, 300, 300);
 	gtk_widget_set_halign (d->qr_area, GTK_ALIGN_CENTER);
 	g_signal_connect (d->qr_area, "draw", G_CALLBACK (on_qr_draw), d);
 	gtk_box_pack_start (GTK_BOX (outer), d->qr_area, FALSE, FALSE, 0);
@@ -769,11 +772,9 @@ nolphin_phone_page_new (NolphinWindow *window)
 	gtk_container_add (GTK_CONTAINER (tree_scroller), tree);
 	gtk_box_pack_start (GTK_BOX (outer), tree_scroller, TRUE, TRUE, 0);
 
-	hint = gtk_label_new (_("Aufs Handy: Dateien auf „Handy“ in der Seitenleiste ziehen oder Rechtsklick ▸ An Handy senden. "
-				"Den QR-Code nur dem eigenen Handy zeigen."));
-	gtk_label_set_line_wrap (GTK_LABEL (hint), TRUE);
-	gtk_label_set_xalign (GTK_LABEL (hint), 0.0);
-	gtk_style_context_add_class (gtk_widget_get_style_context (hint), "dim-label");
+	hint = nolphin_panel_hint_new (_("Zum Handy: Dateien auf „Handy“ in der Seitenleiste ziehen. "
+					 "Den QR-Code nur dem eigenen Handy zeigen."));
+	gtk_widget_set_tooltip_text (hint, _("Oder Rechtsklick auf Dateien ▸ An Handy senden"));
 	gtk_box_pack_start (GTK_BOX (outer), hint, FALSE, FALSE, 0);
 
 	scroller = gtk_scrolled_window_new (NULL, NULL);

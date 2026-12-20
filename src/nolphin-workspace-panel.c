@@ -32,6 +32,7 @@
 #include "nolphin-application.h"
 #include "nolphin-diagnostics.h"
 #include "nolphin-tools.h"
+#include "nolphin-panel-layout.h"
 #include "nolphin-connect-server-dialog.h"
 #include "nolphin-gid.h"
 #include "nolphin-phone.h"
@@ -92,6 +93,28 @@ static void
 panel_dim_label (GtkWidget *label)
 {
 	gtk_style_context_add_class (gtk_widget_get_style_context (label), "dim-label");
+}
+
+/* @widget ist nur sichtbar, solange @check angehakt ist. Damit stehen
+ * Zusatzfelder erst da, wenn man sie braucht. */
+static void
+panel_show_with (GtkWidget *widget, GtkWidget *check)
+{
+	if (widget == NULL) {
+		return;
+	}
+	gtk_widget_set_no_show_all (widget, TRUE);
+	g_object_bind_property (check, "active", widget, "visible", G_BINDING_SYNC_CREATE);
+}
+
+/* Legt eine Formularzeile an, die nur bei angehaktem @check sichtbar ist. */
+static void
+panel_form_row_with (GtkWidget *form, const gchar *text, GtkWidget *field, GtkWidget *check)
+{
+	GtkWidget *label = nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), text, field);
+
+	panel_show_with (label, check);
+	panel_show_with (field, check);
 }
 
 static GtkWidget *
@@ -444,19 +467,15 @@ deb_builder_executable_toggled (GtkCellRendererToggle *renderer, gchar *path_str
 }
 
 static GtkWidget *
-deb_builder_add_row (GtkWidget *grid, gint row, const gchar *label_text)
+deb_builder_add_row (GtkWidget *form, const gchar *label_text, const gchar *hint)
 {
-	GtkWidget *label;
-	GtkWidget *entry;
+	GtkWidget *entry = gtk_entry_new ();
 
-	label = gtk_label_new (label_text);
-	gtk_label_set_xalign (GTK_LABEL (label), 0.0);
-	gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
-
-	entry = gtk_entry_new ();
-	gtk_widget_set_hexpand (entry, TRUE);
-	gtk_grid_attach (GTK_GRID (grid), entry, 1, row, 1, 1);
-
+	gtk_entry_set_width_chars (GTK_ENTRY (entry), 6);
+	if (hint != NULL) {
+		gtk_entry_set_placeholder_text (GTK_ENTRY (entry), hint);
+	}
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), label_text, entry);
 	return entry;
 }
 
@@ -707,10 +726,7 @@ build_archive_tab (NolphinWindow *window)
 	GtkWidget *scroller;
 	GtkWidget *box;
 	GtkWidget *desc_label;
-	GtkWidget *grid;
-	GtkWidget *filename_label;
-	GtkWidget *format_label;
-	GtkWidget *folder_label;
+	GtkWidget *form;
 	GtkWidget *create_button;
 	ArchiveTabData *data;
 	NolphinArchiveFormat fmt;
@@ -723,16 +739,11 @@ build_archive_tab (NolphinWindow *window)
 	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
 
 	box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
-	gtk_container_set_border_width (GTK_CONTAINER (box), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (box), NOLPHIN_PANEL_MARGIN);
 	gtk_container_add (GTK_CONTAINER (scroller), box);
 	gtk_box_pack_start (GTK_BOX (box), build_back_to_preview_button (window), FALSE, FALSE, 0);
 
-	desc_label = gtk_label_new (_("Ein Archiv aus den im Hauptfenster ausgewählten "
-				     "Dateien und Ordnern erstellen."));
-	gtk_label_set_line_wrap (GTK_LABEL (desc_label), TRUE);
-	panel_dim_label (desc_label);
-	gtk_label_set_max_width_chars (GTK_LABEL (desc_label), 30);
-	gtk_label_set_xalign (GTK_LABEL (desc_label), 0.0);
+	desc_label = nolphin_panel_hint_new (_("Packt die ausgewählten Dateien und Ordner in ein Archiv."));
 	gtk_box_pack_start (GTK_BOX (box), desc_label, FALSE, FALSE, 0);
 
 	data = g_new0 (ArchiveTabData, 1);
@@ -741,26 +752,17 @@ build_archive_tab (NolphinWindow *window)
 	data->summary_label = gtk_label_new ("");
 	gtk_label_set_xalign (GTK_LABEL (data->summary_label), 0.0);
 	gtk_label_set_line_wrap (GTK_LABEL (data->summary_label), TRUE);
-	gtk_label_set_max_width_chars (GTK_LABEL (data->summary_label), 30);
+	gtk_label_set_line_wrap_mode (GTK_LABEL (data->summary_label), PANGO_WRAP_WORD_CHAR);
 	gtk_box_pack_start (GTK_BOX (box), data->summary_label, FALSE, FALSE, 0);
 
-	grid = gtk_grid_new ();
-	gtk_grid_set_row_spacing (GTK_GRID (grid), 8);
-	gtk_grid_set_column_spacing (GTK_GRID (grid), 10);
-	gtk_box_pack_start (GTK_BOX (box), grid, FALSE, FALSE, 0);
-
-	filename_label = gtk_label_new (_("Dateiname:"));
-	gtk_label_set_xalign (GTK_LABEL (filename_label), 0.0);
-	gtk_grid_attach (GTK_GRID (grid), filename_label, 0, 0, 1, 1);
+	/* Beschriftung neben dem Feld, bei wenig Platz darüber */
+	form = nolphin_panel_form_new ();
+	gtk_box_pack_start (GTK_BOX (box), form, FALSE, FALSE, 0);
 
 	data->filename_entry = gtk_entry_new ();
 	gtk_entry_set_text (GTK_ENTRY (data->filename_entry), _("archiv"));
-	gtk_widget_set_hexpand (data->filename_entry, TRUE);
-	gtk_grid_attach (GTK_GRID (grid), data->filename_entry, 1, 0, 1, 1);
-
-	format_label = gtk_label_new (_("Format:"));
-	gtk_label_set_xalign (GTK_LABEL (format_label), 0.0);
-	gtk_grid_attach (GTK_GRID (grid), format_label, 0, 1, 1, 1);
+	gtk_entry_set_width_chars (GTK_ENTRY (data->filename_entry), 6);
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Dateiname:"), data->filename_entry);
 
 	data->format_combo = gtk_combo_box_text_new ();
 	{
@@ -782,58 +784,44 @@ build_archive_tab (NolphinWindow *window)
 		}
 	}
 	gtk_combo_box_set_active (GTK_COMBO_BOX (data->format_combo), 0);
-	gtk_grid_attach (GTK_GRID (grid), data->format_combo, 1, 1, 1, 1);
-
-	folder_label = gtk_label_new (_("Ort:"));
-	gtk_label_set_xalign (GTK_LABEL (folder_label), 0.0);
-	gtk_grid_attach (GTK_GRID (grid), folder_label, 0, 2, 1, 1);
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Format:"), data->format_combo);
 
 	data->folder_chooser = gtk_file_chooser_button_new (_("Zielordner wählen"),
 							     GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER);
-	gtk_widget_set_hexpand (data->folder_chooser, TRUE);
+	gtk_file_chooser_button_set_width_chars (GTK_FILE_CHOOSER_BUTTON (data->folder_chooser), 6);
 	gtk_file_chooser_set_current_folder (GTK_FILE_CHOOSER (data->folder_chooser), g_get_home_dir ());
-	gtk_grid_attach (GTK_GRID (grid), data->folder_chooser, 1, 2, 1, 1);
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Ort:"), data->folder_chooser);
 
 	{
-		GtkWidget *password_label;
-		GtkWidget *split_label;
-		GtkWidget *split_box;
+		GtkWidget *split_row;
 		GtkAdjustment *split_adjustment;
-		GtkWidget *adv_expander = gtk_expander_new (_("Erweiterte Optionen (Passwort, Teilarchive)"));
-		GtkWidget *adv_grid = gtk_grid_new ();
+		GtkWidget *adv_expander = gtk_expander_new (_("Passwort und Teilarchive"));
+		GtkWidget *adv_form = nolphin_panel_form_new ();
 
-		gtk_grid_set_row_spacing (GTK_GRID (adv_grid), 8);
-		gtk_grid_set_column_spacing (GTK_GRID (adv_grid), 10);
-		gtk_widget_set_margin_top (adv_grid, 8);
-		gtk_container_add (GTK_CONTAINER (adv_expander), adv_grid);
+		gtk_widget_set_margin_top (adv_form, 8);
+		gtk_container_add (GTK_CONTAINER (adv_expander), adv_form);
 		gtk_box_pack_start (GTK_BOX (box), adv_expander, FALSE, FALSE, 0);
-
-		password_label = gtk_label_new (_("Passwort:"));
-		gtk_label_set_xalign (GTK_LABEL (password_label), 0.0);
-		gtk_grid_attach (GTK_GRID (adv_grid), password_label, 0, 0, 1, 1);
 
 		data->password_entry = gtk_entry_new ();
 		gtk_entry_set_visibility (GTK_ENTRY (data->password_entry), FALSE);
-		gtk_widget_set_hexpand (data->password_entry, TRUE);
-		gtk_grid_attach (GTK_GRID (adv_grid), data->password_entry, 1, 0, 1, 1);
+		gtk_entry_set_width_chars (GTK_ENTRY (data->password_entry), 6);
+		nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (adv_form), _("Passwort:"), data->password_entry);
 
-		split_label = gtk_label_new (_("Teilarchive:"));
-		gtk_label_set_xalign (GTK_LABEL (split_label), 0.0);
-		gtk_grid_attach (GTK_GRID (adv_grid), split_label, 0, 1, 1, 1);
-
-		split_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-		gtk_grid_attach (GTK_GRID (adv_grid), split_box, 1, 1, 1, 1);
+		/* Ankreuzfeld, Größe und Einheit; bei wenig Platz in zwei Zeilen */
+		split_row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
+		nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (adv_form), _("Teilarchive:"), split_row);
 
 		data->split_check = gtk_check_button_new_with_label (_("Aufteilen zu je"));
-		gtk_box_pack_start (GTK_BOX (split_box), data->split_check, FALSE, FALSE, 0);
+		gtk_container_add (GTK_CONTAINER (split_row), data->split_check);
 		g_signal_connect (data->split_check, "toggled", G_CALLBACK (on_archive_split_toggled), data);
 
 		split_adjustment = gtk_adjustment_new (100, 1, 100000, 1, 10, 0);
 		data->split_spin = gtk_spin_button_new (split_adjustment, 1, 0);
+		gtk_entry_set_width_chars (GTK_ENTRY (data->split_spin), 5);
 		gtk_widget_set_sensitive (data->split_spin, FALSE);
-		gtk_box_pack_start (GTK_BOX (split_box), data->split_spin, FALSE, FALSE, 0);
+		gtk_container_add (GTK_CONTAINER (split_row), data->split_spin);
 
-		gtk_box_pack_start (GTK_BOX (split_box), gtk_label_new (_("MB")), FALSE, FALSE, 0);
+		gtk_container_add (GTK_CONTAINER (split_row), gtk_label_new (_("MB")));
 
 		/* Nur ZIP/7-Zip können beides - beim Start ist ZIP aktiv,
 		 * also bleiben die Felder zunächst bedienbar. */
@@ -928,7 +916,7 @@ build_search_tab (NolphinWindow *window)
 	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
 
 	box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
-	gtk_container_set_border_width (GTK_CONTAINER (box), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (box), NOLPHIN_PANEL_MARGIN);
 	gtk_container_add (GTK_CONTAINER (scroller), box);
 	gtk_box_pack_start (GTK_BOX (box), build_back_to_preview_button (window), FALSE, FALSE, 0);
 
@@ -1224,84 +1212,63 @@ on_batch_rename_apply_clicked (GtkButton *button, gpointer user_data)
 static GtkWidget *
 build_batch_rename_tab (NolphinWindow *window)
 {
-	GtkWidget *box, *grid, *label, *scroller, *tree_view;
+	GtkWidget *box, *form, *scroller, *tree_view;
 	GtkCellRenderer *renderer;
 	GtkTreeViewColumn *column;
 	BatchRenameTab *d;
-	gint row = 0;
 
 	d = g_new0 (BatchRenameTab, 1);
 	d->window = window;
 
 	box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (box), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (box), NOLPHIN_PANEL_MARGIN);
 	gtk_box_pack_start (GTK_BOX (box), build_back_to_preview_button (window), FALSE, FALSE, 0);
 
-	grid = gtk_grid_new ();
-	gtk_grid_set_row_spacing (GTK_GRID (grid), 6);
-	gtk_grid_set_column_spacing (GTK_GRID (grid), 8);
-	gtk_box_pack_start (GTK_BOX (box), grid, FALSE, FALSE, 0);
+	/* Beschriftung neben dem Feld, bei wenig Platz darüber */
+	form = nolphin_panel_form_new ();
+	gtk_box_pack_start (GTK_BOX (box), form, FALSE, FALSE, 0);
 
-	label = gtk_label_new (_("Suchen:"));
-	gtk_widget_set_halign (label, GTK_ALIGN_START);
-	gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
 	d->search_entry = gtk_entry_new ();
-	gtk_widget_set_hexpand (d->search_entry, TRUE);
-	gtk_grid_attach (GTK_GRID (grid), d->search_entry, 1, row, 2, 1);
-	row++;
+	gtk_entry_set_width_chars (GTK_ENTRY (d->search_entry), 6);
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Suchen:"), d->search_entry);
 
-	label = gtk_label_new (_("Ersetzen durch:"));
-	gtk_widget_set_halign (label, GTK_ALIGN_START);
-	gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
 	d->replace_entry = gtk_entry_new ();
-	gtk_grid_attach (GTK_GRID (grid), d->replace_entry, 1, row, 2, 1);
-	row++;
+	gtk_entry_set_width_chars (GTK_ENTRY (d->replace_entry), 6);
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Ersetzen:"), d->replace_entry);
 
-	d->case_sensitive_check = gtk_check_button_new_with_label (_("Groß-/Kleinschreibung beim Suchen beachten"));
-	gtk_grid_attach (GTK_GRID (grid), d->case_sensitive_check, 0, row, 3, 1);
-	row++;
+	d->case_sensitive_check = gtk_check_button_new_with_label (_("Groß-/Kleinschreibung beachten"));
+	gtk_widget_set_tooltip_text (d->case_sensitive_check, _("Gilt für „Suchen“"));
+	nolphin_panel_form_add_row_widget (NOLPHIN_PANEL_FORM (form), NULL, d->case_sensitive_check);
 
-	d->numbering_check = gtk_check_button_new_with_label (_("Nummerierung hinzufügen"));
-	gtk_grid_attach (GTK_GRID (grid), d->numbering_check, 0, row, 3, 1);
-	row++;
-
-	label = gtk_label_new (_("Position:"));
-	gtk_widget_set_halign (label, GTK_ALIGN_START);
-	gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
-	d->numbering_position_combo = gtk_combo_box_text_new ();
-	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->numbering_position_combo), _("Vor dem Namen"));
-	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->numbering_position_combo), _("Nach dem Namen"));
-	gtk_combo_box_set_active (GTK_COMBO_BOX (d->numbering_position_combo), 0);
-	gtk_grid_attach (GTK_GRID (grid), d->numbering_position_combo, 1, row, 2, 1);
-	row++;
-
-	label = gtk_label_new (_("Start bei:"));
-	gtk_widget_set_halign (label, GTK_ALIGN_START);
-	gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
-	d->numbering_start_spin = GTK_SPIN_BUTTON (gtk_spin_button_new_with_range (0, 99999, 1));
-	gtk_spin_button_set_value (d->numbering_start_spin, 1);
-	gtk_grid_attach (GTK_GRID (grid), GTK_WIDGET (d->numbering_start_spin), 1, row, 1, 1);
-	row++;
-
-	label = gtk_label_new (_("Stellen (Ziffern):"));
-	gtk_widget_set_halign (label, GTK_ALIGN_START);
-	gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
-	d->numbering_digits_spin = GTK_SPIN_BUTTON (gtk_spin_button_new_with_range (1, 6, 1));
-	gtk_spin_button_set_value (d->numbering_digits_spin, 2);
-	gtk_grid_attach (GTK_GRID (grid), GTK_WIDGET (d->numbering_digits_spin), 1, row, 1, 1);
-	row++;
-
-	label = gtk_label_new (_("Groß-/Kleinschreibung:"));
-	gtk_widget_set_halign (label, GTK_ALIGN_START);
-	gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
 	d->case_mode_combo = gtk_combo_box_text_new ();
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->case_mode_combo), _("Unverändert"));
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->case_mode_combo), _("GROSSBUCHSTABEN"));
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->case_mode_combo), _("kleinbuchstaben"));
 	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->case_mode_combo), _("Erster Buchstabe groß"));
 	gtk_combo_box_set_active (GTK_COMBO_BOX (d->case_mode_combo), 0);
-	gtk_grid_attach (GTK_GRID (grid), d->case_mode_combo, 1, row, 2, 1);
-	row++;
+	gtk_widget_set_tooltip_text (d->case_mode_combo, _("Groß- und Kleinschreibung der neuen Namen"));
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Schreibung:"), d->case_mode_combo);
+
+	d->numbering_check = gtk_check_button_new_with_label (_("Nummerieren"));
+	nolphin_panel_form_add_row_widget (NOLPHIN_PANEL_FORM (form), NULL, d->numbering_check);
+
+	/* Die Einstellungen zur Nummer erscheinen erst, wenn sie gebraucht werden */
+	d->numbering_position_combo = gtk_combo_box_text_new ();
+	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->numbering_position_combo), _("Vor dem Namen"));
+	gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->numbering_position_combo), _("Nach dem Namen"));
+	gtk_combo_box_set_active (GTK_COMBO_BOX (d->numbering_position_combo), 0);
+	panel_form_row_with (form, _("Position:"), d->numbering_position_combo, d->numbering_check);
+
+	d->numbering_start_spin = GTK_SPIN_BUTTON (gtk_spin_button_new_with_range (0, 99999, 1));
+	gtk_spin_button_set_value (d->numbering_start_spin, 1);
+	gtk_widget_set_halign (GTK_WIDGET (d->numbering_start_spin), GTK_ALIGN_START);
+	panel_form_row_with (form, _("Start bei:"), GTK_WIDGET (d->numbering_start_spin), d->numbering_check);
+
+	d->numbering_digits_spin = GTK_SPIN_BUTTON (gtk_spin_button_new_with_range (1, 6, 1));
+	gtk_spin_button_set_value (d->numbering_digits_spin, 2);
+	gtk_widget_set_halign (GTK_WIDGET (d->numbering_digits_spin), GTK_ALIGN_START);
+	gtk_widget_set_tooltip_text (GTK_WIDGET (d->numbering_digits_spin), _("Mit führenden Nullen, z. B. 01, 02 …"));
+	panel_form_row_with (form, _("Stellen:"), GTK_WIDGET (d->numbering_digits_spin), d->numbering_check);
 
 	d->store = gtk_list_store_new (BR_N_COLS, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_POINTER, G_TYPE_BOOLEAN);
 
@@ -1362,7 +1329,7 @@ build_deb_builder_tab (NolphinWindow *window)
 {
 	GtkWidget *scroller;
 	GtkWidget *outer_box;
-	GtkWidget *grid;
+	GtkWidget *form;
 	GtkWidget *files_label;
 	GtkWidget *files_scroller;
 	GtkWidget *files_button_box;
@@ -1373,7 +1340,6 @@ build_deb_builder_tab (NolphinWindow *window)
 	GtkCellRenderer *renderer;
 	GtkTreeViewColumn *column;
 	DebBuilderTab *d;
-	gint row = 0;
 
 	d = g_new0 (DebBuilderTab, 1);
 	d->window = window;
@@ -1382,53 +1348,37 @@ build_deb_builder_tab (NolphinWindow *window)
 	gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
 
 	outer_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer_box), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer_box), NOLPHIN_PANEL_MARGIN);
 	gtk_container_add (GTK_CONTAINER (scroller), outer_box);
 	gtk_box_pack_start (GTK_BOX (outer_box), build_back_to_preview_button (window), FALSE, FALSE, 0);
 
-	grid = gtk_grid_new ();
-	gtk_grid_set_row_spacing (GTK_GRID (grid), 8);
-	gtk_grid_set_column_spacing (GTK_GRID (grid), 10);
-	gtk_box_pack_start (GTK_BOX (outer_box), grid, FALSE, FALSE, 0);
+	form = nolphin_panel_form_new ();
+	gtk_box_pack_start (GTK_BOX (outer_box), form, FALSE, FALSE, 0);
 
 	/* Oben nur das, was jedes Paket braucht; Seltenes steckt eingeklappt
 	 * unter "Weitere Angaben", damit die Dateiliste und der Knopf zum
 	 * Erstellen ohne Scrollen sichtbar bleiben. */
-	d->package_entry = deb_builder_add_row (grid, row++, _("Name des Programms:"));
-	d->version_entry = deb_builder_add_row (grid, row++, _("Versionsnummer:"));
+	d->package_entry = deb_builder_add_row (form, _("Name:"), _("Name des Programms"));
+	d->version_entry = deb_builder_add_row (form, _("Version:"), NULL);
 	gtk_entry_set_text (GTK_ENTRY (d->version_entry), "1.0.0");
-	d->description_entry = deb_builder_add_row (grid, row++, _("Kurzbeschreibung:"));
-	d->maintainer_entry = deb_builder_add_row (grid, row++, _("Ersteller (Name):"));
+	d->description_entry = deb_builder_add_row (form, _("Beschreibung:"), _("Ein Satz genügt"));
+	d->maintainer_entry = deb_builder_add_row (form, _("Ersteller:"), _("Dein Name"));
 
-	{
-		GtkWidget *label = gtk_label_new (_("Speichern in:"));
-		gtk_label_set_xalign (GTK_LABEL (label), 0.0);
-		gtk_grid_attach (GTK_GRID (grid), label, 0, row, 1, 1);
-
-		d->output_chooser = gtk_file_chooser_button_new (_("Zielordner wählen"),
-								 GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER);
-		gtk_widget_set_hexpand (d->output_chooser, TRUE);
-		gtk_file_chooser_set_current_folder (GTK_FILE_CHOOSER (d->output_chooser), g_get_home_dir ());
-		gtk_grid_attach (GTK_GRID (grid), d->output_chooser, 1, row, 1, 1);
-		row++;
-	}
+	d->output_chooser = gtk_file_chooser_button_new (_("Zielordner wählen"),
+							 GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER);
+	gtk_file_chooser_button_set_width_chars (GTK_FILE_CHOOSER_BUTTON (d->output_chooser), 6);
+	gtk_file_chooser_set_current_folder (GTK_FILE_CHOOSER (d->output_chooser), g_get_home_dir ());
+	nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (form), _("Speichern in:"), d->output_chooser);
 
 	{
 		GtkWidget *more_expander = gtk_expander_new (_("Weitere Angaben"));
-		GtkWidget *more_grid = gtk_grid_new ();
-		gint mrow = 0;
+		GtkWidget *more_form = nolphin_panel_form_new ();
 
-		gtk_grid_set_row_spacing (GTK_GRID (more_grid), 8);
-		gtk_grid_set_column_spacing (GTK_GRID (more_grid), 10);
-		gtk_widget_set_margin_top (more_grid, 8);
-		gtk_container_add (GTK_CONTAINER (more_expander), more_grid);
+		gtk_widget_set_margin_top (more_form, 8);
+		gtk_container_add (GTK_CONTAINER (more_expander), more_form);
 		gtk_box_pack_start (GTK_BOX (outer_box), more_expander, FALSE, FALSE, 0);
 
 		{
-			GtkWidget *label = gtk_label_new (_("Computertyp:"));
-			gtk_label_set_xalign (GTK_LABEL (label), 0.0);
-			gtk_grid_attach (GTK_GRID (more_grid), label, 0, mrow, 1, 1);
-
 			d->arch_combo = gtk_combo_box_text_new ();
 			gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->arch_combo), "amd64");
 			gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->arch_combo), "arm64");
@@ -1436,20 +1386,15 @@ build_deb_builder_tab (NolphinWindow *window)
 			gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->arch_combo), "i386");
 			gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->arch_combo), "all");
 			gtk_combo_box_set_active (GTK_COMBO_BOX (d->arch_combo), 0);
-			gtk_widget_set_hexpand (d->arch_combo, TRUE);
-			gtk_grid_attach (GTK_GRID (more_grid), d->arch_combo, 1, mrow, 1, 1);
-			mrow++;
+			gtk_widget_set_tooltip_text (d->arch_combo, _("Für welchen Computertyp das Paket ist; „all“ für Skripte"));
+			nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (more_form), _("Computertyp:"), d->arch_combo);
 		}
 
-		d->email_entry = deb_builder_add_row (more_grid, mrow++, _("E-Mail des Erstellers:"));
-		d->section_entry = deb_builder_add_row (more_grid, mrow++, _("Kategorie:"));
+		d->email_entry = deb_builder_add_row (more_form, _("E-Mail:"), _("E-Mail des Erstellers"));
+		d->section_entry = deb_builder_add_row (more_form, _("Kategorie:"), NULL);
 		gtk_entry_set_text (GTK_ENTRY (d->section_entry), "utils");
 
 		{
-			GtkWidget *label = gtk_label_new (_("Wichtigkeit:"));
-			gtk_label_set_xalign (GTK_LABEL (label), 0.0);
-			gtk_grid_attach (GTK_GRID (more_grid), label, 0, mrow, 1, 1);
-
 			d->priority_combo = gtk_combo_box_text_new ();
 			gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->priority_combo), "optional");
 			gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->priority_combo), "standard");
@@ -1457,14 +1402,13 @@ build_deb_builder_tab (NolphinWindow *window)
 			gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->priority_combo), "required");
 			gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (d->priority_combo), "extra");
 			gtk_combo_box_set_active (GTK_COMBO_BOX (d->priority_combo), 0);
-			gtk_widget_set_hexpand (d->priority_combo, TRUE);
-			gtk_grid_attach (GTK_GRID (more_grid), d->priority_combo, 1, mrow, 1, 1);
-			mrow++;
+			nolphin_panel_form_add_row (NOLPHIN_PANEL_FORM (more_form), _("Wichtigkeit:"), d->priority_combo);
 		}
 
-		d->depends_entry = deb_builder_add_row (more_grid, mrow++, _("Benötigte Programme:"));
-		d->homepage_entry = deb_builder_add_row (more_grid, mrow++, _("Webseite:"));
-		d->output_name_entry = deb_builder_add_row (more_grid, mrow++, _("Dateiname (optional):"));
+		d->depends_entry = deb_builder_add_row (more_form, _("Benötigt:"), _("z. B. python3, curl"));
+		gtk_widget_set_tooltip_text (d->depends_entry, _("Programme, die vorher installiert sein müssen, durch Komma getrennt"));
+		d->homepage_entry = deb_builder_add_row (more_form, _("Webseite:"), NULL);
+		d->output_name_entry = deb_builder_add_row (more_form, _("Dateiname:"), _("optional"));
 	}
 
 	files_label = gtk_label_new (NULL);
@@ -1510,23 +1454,18 @@ build_deb_builder_tab (NolphinWindow *window)
 	gtk_container_add (GTK_CONTAINER (files_scroller), d->files_view);
 	gtk_box_pack_start (GTK_BOX (outer_box), files_scroller, TRUE, TRUE, 0);
 
-	/* GtkFlowBox statt GtkButtonBox: bricht die Knoepfe automatisch in
-	 * eine neue Zeile um, wenn der Platz nicht fuer alle auf einmal
-	 * reicht, statt sie ueber den Rand hinausragen zu lassen. */
-	files_button_box = gtk_flow_box_new ();
-	gtk_flow_box_set_selection_mode (GTK_FLOW_BOX (files_button_box), GTK_SELECTION_NONE);
-	gtk_flow_box_set_homogeneous (GTK_FLOW_BOX (files_button_box), FALSE);
-	gtk_flow_box_set_row_spacing (GTK_FLOW_BOX (files_button_box), 6);
-	gtk_flow_box_set_column_spacing (GTK_FLOW_BOX (files_button_box), 6);
-	gtk_flow_box_set_min_children_per_line (GTK_FLOW_BOX (files_button_box), 1);
+	/* Knopfreihe, die bei wenig Platz in die nächste Zeile umbricht */
+	files_button_box = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	gtk_box_pack_start (GTK_BOX (outer_box), files_button_box, FALSE, FALSE, 0);
 
-	add_files_button = gtk_button_new_with_label (_("Datei hinzufügen"));
+	add_files_button = gtk_button_new_with_label (_("Datei"));
+	gtk_widget_set_tooltip_text (add_files_button, _("Datei hinzufügen"));
 	panel_decorate_button (add_files_button, "list-add-symbolic", FALSE);
 	g_signal_connect (add_files_button, "clicked", G_CALLBACK (deb_builder_add_files_clicked), d);
 	gtk_container_add (GTK_CONTAINER (files_button_box), add_files_button);
 
-	add_folder_button = gtk_button_new_with_label (_("Ordner hinzufügen"));
+	add_folder_button = gtk_button_new_with_label (_("Ordner"));
+	gtk_widget_set_tooltip_text (add_folder_button, _("Ordner hinzufügen"));
 	panel_decorate_button (add_folder_button, "folder-new-symbolic", FALSE);
 	g_signal_connect (add_folder_button, "clicked", G_CALLBACK (deb_builder_add_folder_clicked), d);
 	gtk_container_add (GTK_CONTAINER (files_button_box), add_folder_button);
@@ -1986,7 +1925,8 @@ am_button (ArchiveManagerTab *d, GtkWidget *box, guint index, const gchar *label
 	panel_decorate_button (b, icon, FALSE);
 	g_object_set_data (G_OBJECT (b), "am-folder", GINT_TO_POINTER (folder));
 	g_signal_connect (b, "clicked", cb, d);
-	gtk_container_add (GTK_CONTAINER (box), b);
+	/* „Entpacken“ bleibt immer sichtbar, der Rest rückt bei Platzmangel ins „⋯“-Menü */
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (box), b, index == 0 ? NOLPHIN_PANEL_ROW_KEEP : 0);
 	d->buttons[index] = b;
 	return b;
 }
@@ -2003,7 +1943,7 @@ build_archive_manager_tab (NolphinWindow *window)
 	d->store = gtk_list_store_new (AM_N_COLS, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_BOOLEAN);
 
 	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), NOLPHIN_PANEL_MARGIN);
 	gtk_box_pack_start (GTK_BOX (outer), build_back_to_preview_button (window), FALSE, FALSE, 0);
 
 	d->title_label = gtk_label_new ("");
@@ -2014,18 +1954,15 @@ build_archive_manager_tab (NolphinWindow *window)
 
 	d->info_label = gtk_label_new ("");
 	gtk_widget_set_halign (d->info_label, GTK_ALIGN_START);
+	gtk_label_set_xalign (GTK_LABEL (d->info_label), 0.0);
 	gtk_label_set_line_wrap (GTK_LABEL (d->info_label), TRUE);
+	gtk_label_set_line_wrap_mode (GTK_LABEL (d->info_label), PANGO_WRAP_WORD_CHAR);
 	gtk_label_set_selectable (GTK_LABEL (d->info_label), TRUE);
 	panel_dim_label (d->info_label);
 	gtk_box_pack_start (GTK_BOX (outer), d->info_label, FALSE, FALSE, 0);
 
-	/* Knöpfe in einer umbrechenden Leiste, damit sie im schmalen Panel nicht abgeschnitten werden */
-	flow = gtk_flow_box_new ();
-	gtk_flow_box_set_selection_mode (GTK_FLOW_BOX (flow), GTK_SELECTION_NONE);
-	gtk_flow_box_set_homogeneous (GTK_FLOW_BOX (flow), FALSE);
-	gtk_flow_box_set_max_children_per_line (GTK_FLOW_BOX (flow), 4);
-	gtk_flow_box_set_row_spacing (GTK_FLOW_BOX (flow), 4);
-	gtk_flow_box_set_column_spacing (GTK_FLOW_BOX (flow), 4);
+	/* Eine Knopfzeile; was nicht hineinpasst, steht im „⋯“-Menü */
+	flow = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_MENU, 6);
 	gtk_box_pack_start (GTK_BOX (outer), flow, FALSE, FALSE, 0);
 	am_button (d, flow, 0, _("Entpacken …"), "document-save-symbolic", G_CALLBACK (am_extract_clicked), FALSE);
 	am_button (d, flow, 1, _("Dateien hinzufügen …"), "list-add-symbolic", G_CALLBACK (am_add_clicked), FALSE);
@@ -2377,7 +2314,7 @@ build_workspaces_tab (NolphinWindow *window)
 	d->store = gtk_list_store_new (WS_N_COLS, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING);
 
 	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), NOLPHIN_PANEL_MARGIN);
 	gtk_box_pack_start (GTK_BOX (outer), build_back_to_preview_button (window), FALSE, FALSE, 0);
 
 	label = gtk_label_new (_("Arbeitsbereiche"));
@@ -2385,21 +2322,20 @@ build_workspaces_tab (NolphinWindow *window)
 	gtk_style_context_add_class (gtk_widget_get_style_context (label), "heading");
 	gtk_box_pack_start (GTK_BOX (outer), label, FALSE, FALSE, 0);
 
-	label = gtk_label_new (_("Ein Arbeitsbereich merkt sich Reiter, Teilung, Fenstergröße und die Panels."));
-	gtk_widget_set_halign (label, GTK_ALIGN_START);
-	gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
-	panel_dim_label (label);
+	label = nolphin_panel_hint_new (_("Merkt sich Reiter, Teilung, Fenstergröße und Panels."));
 	gtk_box_pack_start (GTK_BOX (outer), label, FALSE, FALSE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	/* Name und Knopf; bei wenig Platz steht der Knopf darunter */
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	d->name_entry = gtk_entry_new ();
-	gtk_entry_set_placeholder_text (GTK_ENTRY (d->name_entry), _("Name des Arbeitsbereichs"));
-	gtk_box_pack_start (GTK_BOX (row), d->name_entry, TRUE, TRUE, 0);
+	gtk_entry_set_placeholder_text (GTK_ENTRY (d->name_entry), _("Name"));
+	gtk_entry_set_width_chars (GTK_ENTRY (d->name_entry), 10);
+	nolphin_panel_row_add (NOLPHIN_PANEL_ROW (row), d->name_entry, NOLPHIN_PANEL_ROW_EXPAND);
 	b = gtk_button_new_with_label (_("Speichern"));
 	panel_decorate_button (b, "document-save-symbolic", TRUE);
 	g_signal_connect (b, "clicked", G_CALLBACK (ws_save_clicked), d);
 	g_signal_connect (d->name_entry, "activate", G_CALLBACK (ws_save_clicked), d);
-	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), b);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
 	d->tree = gtk_tree_view_new_with_model (GTK_TREE_MODEL (d->store));
@@ -2418,19 +2354,19 @@ build_workspaces_tab (NolphinWindow *window)
 	gtk_container_add (GTK_CONTAINER (tree_scroller), d->tree);
 	gtk_box_pack_start (GTK_BOX (outer), tree_scroller, TRUE, TRUE, 0);
 
-	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+	row = nolphin_panel_row_new (NOLPHIN_PANEL_ROW_WRAP, 6);
 	b = gtk_button_new_with_label (_("Laden"));
 	panel_decorate_button (b, "document-open-symbolic", FALSE);
 	g_signal_connect (b, "clicked", G_CALLBACK (ws_load_clicked), d);
-	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), b);
 	b = gtk_button_new_with_label (_("Duplizieren"));
 	panel_decorate_button (b, "edit-copy-symbolic", FALSE);
 	g_signal_connect (b, "clicked", G_CALLBACK (ws_duplicate_clicked), d);
-	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), b);
 	b = gtk_button_new_with_label (_("Löschen"));
 	panel_decorate_button (b, "edit-delete-symbolic", FALSE);
 	g_signal_connect (b, "clicked", G_CALLBACK (ws_delete_clicked), d);
-	gtk_box_pack_start (GTK_BOX (row), b, FALSE, FALSE, 0);
+	gtk_container_add (GTK_CONTAINER (row), b);
 	gtk_box_pack_start (GTK_BOX (outer), row, FALSE, FALSE, 0);
 
 	d->status_label = gtk_label_new ("");
@@ -2459,6 +2395,11 @@ build_workspaces_tab (NolphinWindow *window)
 static void
 add_stack_page (GtkStack *stack, GtkWidget *content, const gchar *name)
 {
+	/* Alle Werkzeugseiten an die feste Breite des Arbeitsbereichs
+	 * anpassen. Die README-Ansicht der GID-Projekte bleibt, wie sie ist. */
+	if (g_strcmp0 (name, "gid") != 0) {
+		nolphin_panel_adapt (content);
+	}
 	gtk_widget_show_all (content);
 	gtk_stack_add_named (stack, content, name);
 }
@@ -4671,15 +4612,13 @@ build_connect_server_tab (NolphinWindow *window)
 	GtkWidget *outer, *intro, *form, *scroller;
 
 	outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width (GTK_CONTAINER (outer), 12);
+	gtk_container_set_border_width (GTK_CONTAINER (outer), NOLPHIN_PANEL_MARGIN);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_back_button_new (window), FALSE, FALSE, 0);
 	gtk_box_pack_start (GTK_BOX (outer), nolphin_tools_heading_new (_("Mit Server verbinden")), FALSE, FALSE, 0);
 
-	intro = gtk_label_new (_("Öffnet einen Ordner auf einem anderen Rechner (SFTP, FTP, Windows-Freigabe, WebDAV, NFS) "
-				 "hier im Fenster. Der Server erscheint danach links unter „Netzwerk“."));
-	gtk_label_set_line_wrap (GTK_LABEL (intro), TRUE);
-	gtk_label_set_xalign (GTK_LABEL (intro), 0.0);
-	gtk_style_context_add_class (gtk_widget_get_style_context (intro), "dim-label");
+	intro = nolphin_panel_hint_new (_("Öffnet einen Ordner auf einem anderen Rechner. "
+					  "Er erscheint danach links unter „Netzwerk“."));
+	gtk_widget_set_tooltip_text (intro, _("SFTP, FTP, Windows-Freigabe, WebDAV, NFS"));
 	gtk_box_pack_start (GTK_BOX (outer), intro, FALSE, FALSE, 0);
 
 	form = nolphin_connect_server_dialog_new (window);

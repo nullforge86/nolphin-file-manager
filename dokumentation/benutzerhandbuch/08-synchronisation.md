@@ -9,7 +9,7 @@ Mit **Werkzeuge → Ordner → Abgleichen** gleichst du zwei Ordner ab, etwa ein
 1. Öffne den **Quellordner** in der Hauptansicht, bevor du das Werkzeug startest. Er erscheint dann als „Lokaler Ordner“.
 2. Wähl über **Wählen …** den **Zielordner**. Das kann auch ein eingebundener Netzwerkordner sein.
 3. Leg die Richtung fest: **Lokal → Ziel** oder **Ziel → Lokal**.
-4. Drück **Vergleichen (Vorschau)**. Die Liste zeigt jeden Unterschied.
+4. Drück **Vergleichen**. Die Liste zeigt jeden Unterschied, geändert wird dabei noch nichts.
 5. Nimm die Häkchen bei allem weg, was du nicht übernehmen willst, und drück **Synchronisieren**.
 
 ## Die Liste
@@ -35,7 +35,7 @@ Bei einem Konflikt wählst du in der Spalte **Entscheidung** per Klick:
 
 ## Zusätzliche Option
 
-**Inhalt prüfen (Prüfsumme, langsamer)** vergleicht nicht nur Größe und Zeitstempel, sondern den Inhalt der Dateien.
+**Inhalt vergleichen (langsamer)** vergleicht nicht nur Größe und Zeitstempel, sondern den Inhalt der Dateien über eine Prüfsumme.
 
 ## Darauf kannst du dich verlassen
 

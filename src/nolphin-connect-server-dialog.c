@@ -24,6 +24,7 @@
 #include <config.h>
 
 #include "nolphin-connect-server-dialog.h"
+#include "nolphin-panel-layout.h"
 
 #include <string.h>
 #include <eel/eel-stock-dialogs.h>
@@ -60,9 +61,6 @@ struct _NolphinConnectServerDialogDetails {
 	GtkWidget *password_entry;
 	GtkWidget *remember_checkbox;
 	GtkWidget *connect_button;
-
-	GtkSizeGroup *labels_size_group;
-	GtkSizeGroup *contents_size_group;
 
 	GList *iconized_entries;
 
@@ -838,17 +836,44 @@ bind_visibility (NolphinConnectServerDialog *dialog,
 				G_BINDING_DEFAULT);
 }
 
+/* Fette Überschrift eines Abschnitts */
+static GtkWidget *
+section_label_new (const gchar *text)
+{
+	GtkWidget *label = gtk_label_new (NULL);
+	gchar *markup = g_markup_printf_escaped ("<b>%s</b>", text);
+
+	gtk_label_set_markup (GTK_LABEL (label), markup);
+	gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+	g_free (markup);
+	return label;
+}
+
+/* Formularzeile mit Tastenkürzel in der Beschriftung. Gibt die
+ * Beschriftung zurück; sie ist sichtbar, wenn @show gesetzt ist. */
+static GtkWidget *
+form_row (GtkWidget *form, const gchar *mnemonic, GtkWidget *field, gboolean show)
+{
+	GtkWidget *label = gtk_label_new_with_mnemonic (mnemonic);
+
+	gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+	gtk_label_set_mnemonic_widget (GTK_LABEL (label), field);
+	nolphin_panel_form_add_row_widget (NOLPHIN_PANEL_FORM (form), label, field);
+	if (show) {
+		gtk_widget_show (label);
+	}
+	return label;
+}
+
 static void
 nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 {
 	GtkWidget *label;
-	GtkWidget *alignment;
 	GtkWidget *content_area;
-	GtkWidget *combo, *grid;
-	GtkWidget *hbox, *connect_button, *checkbox;
+	GtkWidget *combo, *form;
+	GtkWidget *connect_button, *checkbox;
 	GtkListStore *store;
 	GtkCellRenderer *renderer;
-	gchar *str;
 	guint i;
 
 	dialog->details = G_TYPE_INSTANCE_GET_PRIVATE (dialog, NOLPHIN_TYPE_CONNECT_SERVER_DIALOG,
@@ -859,10 +884,6 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	gtk_orientable_set_orientation (GTK_ORIENTABLE (dialog), GTK_ORIENTATION_VERTICAL);
 	gtk_box_set_spacing (GTK_BOX (content_area), 2);
 
-	/* create the size group */
-	dialog->details->labels_size_group = gtk_size_group_new (GTK_SIZE_GROUP_HORIZONTAL);
-	dialog->details->contents_size_group = gtk_size_group_new (GTK_SIZE_GROUP_HORIZONTAL);
-
 	/* infobar */
 	dialog->details->info_bar = gtk_info_bar_new ();
 	gtk_info_bar_set_message_type (GTK_INFO_BAR (dialog->details->info_bar),
@@ -870,57 +891,23 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	gtk_box_pack_start (GTK_BOX (content_area), dialog->details->info_bar,
 			    FALSE, FALSE, 6);
 
-	/* server settings label */
-	label = gtk_label_new (NULL);
-	str = g_strdup_printf ("<b>%s</b>", _("Serverdetails"));
-	gtk_label_set_markup (GTK_LABEL (label), str);
-	g_free (str);
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
+	/* Abschnitt „Server“: Beschriftung neben dem Feld, bei wenig Platz
+	 * darüber (siehe nolphin-panel-layout.h) */
+	label = section_label_new (_("Server"));
 	gtk_box_pack_start (GTK_BOX (content_area), label, FALSE, FALSE, 6);
-	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
 	gtk_widget_show (label);
 
-	/* server settings alignment */
-	alignment = gtk_alignment_new (0, 0, 0, 0);
-	gtk_alignment_set_padding (GTK_ALIGNMENT (alignment),
-				   0, 0, 12, 0);
-	gtk_box_pack_start (GTK_BOX (content_area), alignment, TRUE, TRUE, 0);
-	gtk_widget_show (alignment);
-
-	grid = gtk_grid_new ();
-	gtk_orientable_set_orientation (GTK_ORIENTABLE (grid), GTK_ORIENTATION_VERTICAL);
-	gtk_grid_set_row_spacing (GTK_GRID (grid), 6);
-	gtk_grid_set_column_spacing (GTK_GRID (grid), 3);
-	gtk_container_add (GTK_CONTAINER (alignment), grid);
-	gtk_widget_show (grid);
-
-	dialog->details->primary_grid = grid;
-
-	/* first row: server entry + port spinbutton */
-	label = gtk_label_new_with_mnemonic (_("_Server:"));
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
-	gtk_container_add (GTK_CONTAINER (grid), label);
-	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
-	gtk_widget_show (label);
-
-	hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-	gtk_widget_show (hbox);
-	gtk_grid_attach_next_to (GTK_GRID (grid), hbox, label,
-				 GTK_POS_RIGHT,
-				 1, 1);
-	gtk_size_group_add_widget (dialog->details->contents_size_group, hbox);
+	form = nolphin_panel_form_new ();
+	gtk_box_pack_start (GTK_BOX (content_area), form, FALSE, FALSE, 0);
+	gtk_widget_show (form);
+	dialog->details->primary_grid = form;
 
 	dialog->details->server_entry = gtk_entry_new ();
+	gtk_entry_set_width_chars (GTK_ENTRY (dialog->details->server_entry), 6);
+	gtk_entry_set_placeholder_text (GTK_ENTRY (dialog->details->server_entry), _("Name oder IP-Adresse"));
 	g_signal_connect (dialog->details->server_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
-	gtk_box_pack_start (GTK_BOX (hbox), dialog->details->server_entry, FALSE, FALSE, 0);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->server_entry);
 	gtk_widget_show (dialog->details->server_entry);
-
-	/* port */
-	label = gtk_label_new_with_mnemonic (_("_Port:"));
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
-	gtk_box_pack_start (GTK_BOX (hbox), label, FALSE, FALSE, 0);
-	gtk_widget_show (label);
+	form_row (form, _("_Server:"), dialog->details->server_entry, TRUE);
 
 	dialog->details->port_spinbutton =
 		gtk_spin_button_new_with_range (0.0, 65535.0, 1.0);
@@ -929,21 +916,12 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 		      "numeric", TRUE,
 		      "update-policy", GTK_UPDATE_IF_VALID,
 		      NULL);
-	gtk_box_pack_start (GTK_BOX (hbox), dialog->details->port_spinbutton,
-			    FALSE, FALSE, 0);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->port_spinbutton);
+	gtk_entry_set_width_chars (GTK_ENTRY (dialog->details->port_spinbutton), 5);
+	gtk_widget_set_halign (dialog->details->port_spinbutton, GTK_ALIGN_START);
 	gtk_widget_show (dialog->details->port_spinbutton);
-
-	/* second row: type combobox */
-	label = gtk_label_new_with_mnemonic (_("_Typ:"));
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
-	gtk_container_add (GTK_CONTAINER (grid), label);
-	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
-	gtk_widget_show (label);
+	form_row (form, _("_Port:"), dialog->details->port_spinbutton, TRUE);
 
 	dialog->details->type_combo = combo = gtk_combo_box_new ();
-	gtk_size_group_add_widget (dialog->details->contents_size_group, dialog->details->type_combo);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->type_combo);
 
     gint last = g_settings_get_int (nolphin_preferences, NOLPHIN_PREFERENCES_LAST_SERVER_CONNECT_METHOD);
 
@@ -953,6 +931,8 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	g_object_unref (store);
 
 	renderer = gtk_cell_renderer_text_new ();
+	/* Lange Namen kürzen statt das Formular zu verbreitern */
+	g_object_set (renderer, "ellipsize", PANGO_ELLIPSIZE_END, NULL);
 	gtk_cell_layout_pack_start (GTK_CELL_LAYOUT (combo), renderer, TRUE);
 	gtk_cell_layout_add_attribute (GTK_CELL_LAYOUT (combo), renderer, "text", 1);
 
@@ -997,120 +977,55 @@ nolphin_connect_server_dialog_init (NolphinConnectServerDialog *dialog)
 	}
 
 	gtk_widget_show (combo);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), combo);
-	gtk_grid_attach_next_to (GTK_GRID (grid), combo, label,
-				 GTK_POS_RIGHT, 1, 1);
+	form_row (form, _("_Typ:"), combo, TRUE);
 	g_signal_connect_swapped (combo, "changed",
 				  G_CALLBACK (connect_dialog_setup_for_type),
 				  dialog);
 
-	/* third row: share entry */
-	label = gtk_label_new_with_mnemonic (_("_Freigabe:"));
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
-	gtk_container_add (GTK_CONTAINER (grid), label);
-	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
-
+	/* Freigabe: nur bei Windows-Freigaben sichtbar */
 	dialog->details->share_entry = gtk_entry_new ();
+	gtk_entry_set_width_chars (GTK_ENTRY (dialog->details->share_entry), 6);
 	g_signal_connect (dialog->details->share_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
-	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->share_entry, label,
-				 GTK_POS_RIGHT, 1, 1);
-	gtk_size_group_add_widget (dialog->details->contents_size_group, dialog->details->share_entry);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->share_entry);
-
+	label = form_row (form, _("_Freigabe:"), dialog->details->share_entry, FALSE);
 	bind_visibility (dialog, dialog->details->share_entry, label);
 
-	/* fourth row: folder entry */
-	label = gtk_label_new_with_mnemonic (_("_Ordner:"));
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
-	gtk_container_add (GTK_CONTAINER (grid), label);
-	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->share_entry);
-	gtk_widget_show (label);
-
 	dialog->details->folder_entry = gtk_entry_new ();
+	gtk_entry_set_width_chars (GTK_ENTRY (dialog->details->folder_entry), 6);
 	gtk_entry_set_text (GTK_ENTRY (dialog->details->folder_entry), "/");
 	g_signal_connect (dialog->details->folder_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
-	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->folder_entry, label,
-				 GTK_POS_RIGHT, 1, 1);
-	gtk_size_group_add_widget (dialog->details->contents_size_group, dialog->details->folder_entry);
 	gtk_widget_show (dialog->details->folder_entry);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->folder_entry);
+	form_row (form, _("_Ordner:"), dialog->details->folder_entry, TRUE);
 
-	/* user details label */
-	label = gtk_label_new (NULL);
-	str = g_strdup_printf ("<b>%s</b>", _("Benutzerdetails"));
-	gtk_label_set_markup (GTK_LABEL (label), str);
-	g_free (str);
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
-	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
+	/* Abschnitt „Anmeldung“: nur bei Typen mit Benutzer oder Domäne */
+	label = section_label_new (_("Anmeldung"));
 	gtk_box_pack_start (GTK_BOX (content_area), label, FALSE, FALSE, 6);
 
-	/* user details alignment */
-	alignment = gtk_alignment_new (0, 0, 0, 0);
-	gtk_alignment_set_padding (GTK_ALIGNMENT (alignment),
-				   0, 0, 12, 0);
-	gtk_box_pack_start (GTK_BOX (content_area), alignment, TRUE, TRUE, 0);
-
-	bind_visibility (dialog, alignment, label);
-	dialog->details->user_details = alignment;
-
-	grid = gtk_grid_new ();
-	gtk_grid_set_row_spacing (GTK_GRID (grid), 6);
-	gtk_grid_set_column_spacing (GTK_GRID (grid), 3);
-	gtk_orientable_set_orientation (GTK_ORIENTABLE (grid), GTK_ORIENTATION_VERTICAL);
-	gtk_container_add (GTK_CONTAINER (alignment), grid);
-	gtk_widget_show (grid);
-
-	/* first row: domain entry */
-	label = gtk_label_new_with_mnemonic (_("_Domäne:"));
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
-	gtk_container_add (GTK_CONTAINER (grid), label);
+	form = nolphin_panel_form_new ();
+	gtk_box_pack_start (GTK_BOX (content_area), form, FALSE, FALSE, 0);
+	bind_visibility (dialog, form, label);
+	dialog->details->user_details = form;
 
 	dialog->details->domain_entry = gtk_entry_new ();
+	gtk_entry_set_width_chars (GTK_ENTRY (dialog->details->domain_entry), 6);
 	g_signal_connect (dialog->details->domain_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
-	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
-	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->domain_entry, label,
-				 GTK_POS_RIGHT, 1, 1);
-
-	gtk_size_group_add_widget (dialog->details->contents_size_group, dialog->details->domain_entry);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->domain_entry);
+	label = form_row (form, _("_Domäne:"), dialog->details->domain_entry, FALSE);
 	bind_visibility (dialog, dialog->details->domain_entry, label);
 
-	/* second row: username entry */
-	label = gtk_label_new_with_mnemonic (_("_Benutzername:"));
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
-	gtk_container_add (GTK_CONTAINER (grid), label);
-	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
-
 	dialog->details->user_entry = gtk_entry_new ();
+	gtk_entry_set_width_chars (GTK_ENTRY (dialog->details->user_entry), 6);
 	g_signal_connect (dialog->details->user_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
-	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->user_entry, label,
-				 GTK_POS_RIGHT, 1, 1);
-	gtk_size_group_add_widget (dialog->details->contents_size_group, dialog->details->user_entry);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->user_entry);
-
+	label = form_row (form, _("_Benutzer:"), dialog->details->user_entry, FALSE);
 	bind_visibility (dialog, dialog->details->user_entry, label);
 
-	/* third row: password entry */
-	label = gtk_label_new_with_mnemonic (_("_Passwort:"));
-	gtk_misc_set_alignment (GTK_MISC (label), 0.0, 0.5);
-	gtk_container_add (GTK_CONTAINER (grid), label);
-	gtk_size_group_add_widget (dialog->details->labels_size_group, label);
-
 	dialog->details->password_entry = gtk_entry_new ();
+	gtk_entry_set_width_chars (GTK_ENTRY (dialog->details->password_entry), 6);
 	g_signal_connect (dialog->details->password_entry, "activate", G_CALLBACK (on_entry_activate), dialog);
 	gtk_entry_set_visibility (GTK_ENTRY (dialog->details->password_entry), FALSE);
-	gtk_grid_attach_next_to (GTK_GRID (grid), dialog->details->password_entry, label,
-				 GTK_POS_RIGHT, 1, 1);
-	gtk_size_group_add_widget (dialog->details->contents_size_group, dialog->details->password_entry);
-	gtk_label_set_mnemonic_widget (GTK_LABEL (label), dialog->details->password_entry);
-
+	label = form_row (form, _("_Passwort:"), dialog->details->password_entry, FALSE);
 	bind_visibility (dialog, dialog->details->password_entry, label);
 
-	/* fourth row: remember checkbox */
-	checkbox = gtk_check_button_new_with_mnemonic (_("Dieses Passwort _merken"));
-	gtk_grid_attach_next_to (GTK_GRID (grid), checkbox, dialog->details->password_entry,
-				 GTK_POS_BOTTOM, 1, 1);
+	checkbox = gtk_check_button_new_with_mnemonic (_("Passwort _merken"));
+	nolphin_panel_form_add_row_widget (NOLPHIN_PANEL_FORM (form), NULL, checkbox);
 	dialog->details->remember_checkbox = checkbox;
 
 	bind_visibility (dialog, dialog->details->password_entry, checkbox);

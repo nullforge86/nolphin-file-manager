@@ -10,17 +10,17 @@ Mit dem DEB-Ersteller packst du eigene Dateien in ein installierbares Debian-Pak
 
 | Feld | Beispiel |
 | ---- | -------- |
-| Name des Programms | `demo-tool` |
-| Versionsnummer | `1.0.0` |
-| Kurzbeschreibung | Ein kleines Beispielprogramm |
-| Ersteller (Name) | Max Mustermann |
+| Name | `demo-tool` |
+| Version | `1.0.0` |
+| Beschreibung | Ein kleines Beispielprogramm |
+| Ersteller | Max Mustermann |
 | Speichern in | Ordner, in dem die `.deb`-Datei entstehen soll |
 
-Unter **Weitere Angaben** findest du Sektion, Priorität, Abhängigkeiten und Homepage.
+Unter **Weitere Angaben** findest du Computertyp, E-Mail, Kategorie, Wichtigkeit, **Benötigt** (Programme, die vorher installiert sein müssen), Webseite und einen eigenen Dateinamen.
 
 ## Inhalt des Pakets
 
-Mit **Datei hinzufügen** und **Ordner hinzufügen** wählst du aus, was ins Paket kommt. Die Liste zeigt für jeden Eintrag:
+Mit **Datei** und **Ordner** unter der Liste wählst du aus, was ins Paket kommt. Die Liste zeigt für jeden Eintrag:
 
 | Spalte | Bedeutung |
 | ------ | --------- |

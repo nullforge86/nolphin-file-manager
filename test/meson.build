@@ -189,6 +189,16 @@ test('Markdown renderer test',
   args: []
 )
 
+test('Panel layout test',
+  executable('test-nolphin-panel-layout',
+    [ 'test-nolphin-panel-layout.c', '../src/nolphin-panel-layout.c' ],
+    include_directories: [ rootInclude, ],
+    dependencies: [ gtk ],
+    c_args: nolphin_definitions,
+  ),
+  args: []
+)
+
 test('GID projects test',
   executable('test-nolphin-gid-projects',
     [ 'test-nolphin-gid-projects.c', '../src/nolphin-gid-projects.c' ],

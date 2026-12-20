@@ -6,7 +6,7 @@ Das Terminal hat ein eigenes Fenster. Du kannst es neben oder über die Dateians
 
 ## Öffnen
 
-- **F4** oder **Ansicht → Bereiche → Terminal** öffnet das Terminal im aktuellen Ordner. Ein zweites F4 blendet es wieder aus.
+- **Werkzeuge → Terminal** oder **F4** öffnet das Terminal im aktuellen Ordner. Ist ein Ordner gewählt, startet es dort. Ein zweites F4 blendet es wieder aus.
 - Rechtsklick → **Im Terminal öffnen** öffnet es für einen bestimmten Ordner.
 - Das Schließen-Kreuz des Fensters blendet es nur aus: Shell, Reiter und Verlauf bleiben erhalten, und F4 holt es an derselben Stelle zurück. Erst mit dem Dateifenster endet auch das Terminal.
 
