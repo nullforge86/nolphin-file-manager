@@ -52,3 +52,12 @@ dist/
 __pycache__/
 *.pyc
 build-*/
+
+# Interne Arbeitsunterlagen (Entwürfe, Beiträge): nur lokal
+/dokumentation/intern/
+
+# Pakete und Bauergebnisse im Projektordner
+/*.deb
+/*.buildinfo
+/*.changes
+/build/

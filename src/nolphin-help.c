@@ -2,12 +2,15 @@
 /*
  * nolphin-help.c: Hilfe zu den Funktionen von Nolphin
  *
- * Die Themen sind Markdown-Dateien (docs/hilfe/NN-thema.md, installiert
- * nach <datadir>/nolphin/help/hilfe/); Bilder liegen in .../help/bilder/.
+ * Die Themen sind die nummerierten Seiten des Benutzerhandbuchs
+ * (dokumentation/benutzerhandbuch/NN-thema.md), die Bilder liegen in
+ * ressourcen/bilder/. Installiert wird beides unter <datadir>/nolphin/help/
+ * mit demselben Aufbau wie im Projekt, damit die relativen Pfade der Seiten
+ * (../../ressourcen/bilder/…, 02-dateien.md) überall stimmen.
  * Dargestellt werden sie mit der Markdown-Ansicht der GID-Projekte. Das
  * Hilfeverzeichnis wird in dieser Reihenfolge gesucht: NOLPHIN_HELPDIR,
- * die installierte Stelle, dann docs/ neben dem Quellbaum (für Läufe aus
- * dem Build-Ordner).
+ * die installierte Stelle, dann der Quellbaum (für Läufe aus dem
+ * Build-Ordner).
  */
 
 #include <config.h>
@@ -22,6 +25,7 @@
 
 #define HELP_MAX_BYTES (512 * 1024)
 #define HELP_IMAGE_MAX_WIDTH 720 /* Screenshots nicht auf die ganze Breite ziehen */
+#define HELP_TOPIC_DIR "dokumentation/benutzerhandbuch"
 
 typedef struct {
 	gchar *id;       /* Dateiname ohne Nummer und Endung, z. B. "git" */
@@ -32,7 +36,7 @@ typedef struct {
 
 typedef struct {
 	GPtrArray *topics;       /* HelpTopic* */
-	gchar     *root;         /* enthält hilfe/ und bilder/ */
+	gchar     *root;         /* enthält dokumentation/benutzerhandbuch/ und ressourcen/bilder/ */
 	GtkWidget *list;
 	GtkWidget *search;
 	GtkWidget *view;
@@ -71,7 +75,7 @@ root_is_valid (const gchar *root)
 	if (root == NULL) {
 		return FALSE;
 	}
-	dir = g_build_filename (root, "hilfe", NULL);
+	dir = g_build_filename (root, HELP_TOPIC_DIR, NULL);
 	ok = g_file_test (dir, G_FILE_TEST_IS_DIR);
 	g_free (dir);
 	return ok;
@@ -93,11 +97,11 @@ find_help_root (void)
 	}
 	g_free (candidate);
 
-	/* Lauf aus dem Build-Ordner: <repo>/build/src/nolphin -> <repo>/docs */
+	/* Lauf aus dem Build-Ordner: <repo>/build/src/nolphin -> <repo> */
 	exe = g_file_read_link ("/proc/self/exe", NULL);
 	if (exe != NULL) {
 		dir = g_path_get_dirname (exe);
-		candidate = g_build_filename (dir, "..", "..", "docs", NULL);
+		candidate = g_build_filename (dir, "..", "..", NULL);
 		g_free (dir);
 		g_free (exe);
 		if (root_is_valid (candidate)) {
@@ -137,17 +141,71 @@ compare_names (gconstpointer a, gconstpointer b)
 	return g_strcmp0 (*(gchar * const *) a, *(gchar * const *) b);
 }
 
+/* Die Seiten sind für GitHub geschrieben: Bilder stehen als
+ * ../../ressourcen/bilder/…, also relativ zur Seite. Die Ansicht löst Pfade
+ * relativ zur Hilfewurzel auf, deshalb fällt das ../../ weg. Die Fußzeile
+ * „Zurück zur README“ ist nur auf GitHub sinnvoll und wird abgeschnitten. */
+static gchar *
+prepare_topic_text (gchar *text)
+{
+	gchar **parts = g_strsplit (text, "](../../", -1);
+	gchar *joined = g_strjoinv ("](", parts);
+	gchar *footer;
+
+	g_strfreev (parts);
+	g_free (text);
+	footer = strstr (joined, "\n---\n\n[Zurück zur README](");
+	if (footer != NULL) {
+		*footer = '\0';
+	}
+	return joined;
+}
+
+/* Verweis auf eine andere Seite (z. B. "02-dateien.md#papierkorb") ->
+ * Themen-ID ("dateien") oder NULL, wenn es keine Handbuchseite ist. */
+static gchar *
+topic_id_from_href (const gchar *href)
+{
+	gchar *path, *cut, *base, *id = NULL;
+	const gchar *p;
+
+	if (g_uri_parse_scheme (href) != NULL || href[0] == '#') {
+		return NULL;
+	}
+	path = g_strdup (href);
+	cut = strchr (path, '#');
+	if (cut != NULL) {
+		*cut = '\0';
+	}
+	base = g_path_get_basename (path);
+	if (g_ascii_isdigit (base[0]) && g_str_has_suffix (base, ".md")) {
+		p = base;
+		while (g_ascii_isdigit (*p)) {
+			p++;
+		}
+		if (*p == '-') {
+			p++;
+		}
+		id = g_strndup (p, strlen (p) - 3);
+	}
+	g_free (base);
+	g_free (path);
+	return id;
+}
+
 static void
 load_topics (HelpPage *d)
 {
-	gchar *dirpath = g_build_filename (d->root, "hilfe", NULL);
+	gchar *dirpath = g_build_filename (d->root, HELP_TOPIC_DIR, NULL);
 	GDir *dir = g_dir_open (dirpath, 0, NULL);
 	GPtrArray *names = g_ptr_array_new_with_free_func (g_free);
 	const gchar *name;
 	guint i;
 
 	while (dir != NULL && (name = g_dir_read_name (dir)) != NULL) {
-		if (g_str_has_suffix (name, ".md")) {
+		/* Nur die nummerierten Seiten sind Hilfethemen; Installation,
+		 * Funktionsübersicht usw. stehen nur im Handbuch auf GitHub. */
+		if (g_ascii_isdigit (name[0]) && g_str_has_suffix (name, ".md")) {
 			g_ptr_array_add (names, g_strdup (name));
 		}
 	}
@@ -175,6 +233,7 @@ load_topics (HelpPage *d)
 				base++;
 			}
 			stem = g_strndup (base, strlen (base) - 3);
+			text = prepare_topic_text (text);
 			t->id = stem;
 			t->text = text;
 			t->title = title_from_text (text, stem);
@@ -262,6 +321,18 @@ select_topic_by_id (HelpPage *d, const gchar *id)
 	}
 }
 
+/* Nach dem Neuaufbau des Inhalts noch einmal nach oben: Beim Klick auf
+ * einen Link rollt GTK sonst zum fokussierten Link der alten Seite. */
+static gboolean
+scroll_to_top_idle (gpointer user_data)
+{
+	GtkWidget *scrolled = user_data;
+
+	gtk_adjustment_set_value (gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (scrolled)), 0);
+	g_object_unref (scrolled);
+	return G_SOURCE_REMOVE;
+}
+
 static void
 on_topic_selected (GtkListBox *box, GtkListBoxRow *row, gpointer user_data)
 {
@@ -279,6 +350,7 @@ on_topic_selected (GtkListBox *box, GtkListBoxRow *row, gpointer user_data)
 	t = g_ptr_array_index (d->topics, index);
 	nolphin_markdown_view_set_text_with_base (d->view, t->text, d->root);
 	gtk_adjustment_set_value (gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (d->scrolled)), 0);
+	g_idle_add_full (G_PRIORITY_LOW, scroll_to_top_idle, g_object_ref (d->scrolled), NULL);
 }
 
 static void
@@ -286,8 +358,13 @@ on_link_clicked (GtkWidget *view, const gchar *href, gpointer user_data)
 {
 	HelpPage *d = user_data;
 
+	gchar *id;
+
 	if (g_str_has_prefix (href, "hilfe:")) {
 		select_topic_by_id (d, href + 6);
+	} else if ((id = topic_id_from_href (href)) != NULL) {
+		select_topic_by_id (d, id);
+		g_free (id);
 	} else if (g_str_has_prefix (href, "http://") || g_str_has_prefix (href, "https://")) {
 		gtk_show_uri_on_window (NULL, href, GDK_CURRENT_TIME, NULL);
 	}

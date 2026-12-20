@@ -195,7 +195,7 @@ subdir('po')
 subdir('src')
 subdir('search-helpers')
 subdir('test')
-subdir('docs')
+subdir('dokumentation')
 subdir('action-layout-editor')
 
 # Post-installation actions. Skipped automatically when DESTDIR is set

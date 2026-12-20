@@ -8,7 +8,7 @@ body:
 
         - Schau kurz in die [bestehenden Meldungen](https://github.com/nullforge86/nolphin-file-manager/issues?q=is%3Aissue), ob es den Fehler schon gibt. Wenn ja, ergänz lieber dort, was bei dir anders ist.
         - Nolphin ist ein unabhängiges Projekt. Fehler in Nemo oder Linux Mint gehören nicht hierher.
-        - Unter **Hilfe ▸ Diagnose ▸ Fehlerbericht erstellen …** speichert Nolphin eine Datei mit Version, Systeminformationen und Protokoll. Die kannst du unten anhängen. Schau vorher hinein, ob etwas drinsteht, das du nicht teilen willst.
+        - Unter **Werkzeuge → System → Diagnose** speichert Nolphin mit **Fehlerbericht erstellen …** eine Datei mit Version, Systeminformationen und Protokoll. Die kannst du unten anhängen. Schau vorher hinein, ob etwas drinsteht, das du nicht teilen willst.
         - Startest du Nolphin im Terminal (`nolphin --quit && nolphin`), siehst du Warnungen und Fehler direkt, während du den Fehler nachstellst.
         - Bei einem Absturz helfen ein Stacktrace oder Angaben aus dem Programm „Systemberichte“ von Linux Mint.
 
@@ -16,7 +16,7 @@ body:
     id: version
     attributes:
       label: Nolphin-Version oder Commit
-      description: Steht unter Hilfe ▸ Über oder kommt von `nolphin --version`.
+      description: Steht unter ☰ Menü → Über Nolphin oder kommt von `nolphin --version`.
       placeholder: "zum Beispiel 6.7.7+nolphin7"
     validations:
       required: true
